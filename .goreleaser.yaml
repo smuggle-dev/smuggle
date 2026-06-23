@@ -46,3 +46,17 @@ release:
   github:
     owner: smuggle-dev
     name: smuggle
+
+homebrew_casks:
+  - name: smuggle
+    repository:
+      owner: smuggle-dev
+      name: homebrew-tap
+    homepage: "https://github.com/smuggle-dev/smuggle"
+    description: "Dropbox for devs — continuous, end-to-end-encrypted folder sync"
+    hooks:
+      post:
+        install: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/smuggle"]
+          end
