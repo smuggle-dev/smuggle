@@ -1,6 +1,7 @@
-# Build artifacts
+# Compiled binaries (the SOURCE lives in cli/cmd/devbox/ — do NOT ignore that).
+# Anchored paths only, so we never match the cmd/devbox source directory.
 /cli/devbox
-devbox
+/cli/cmd/devbox/devbox
 /dist/
 
 # Server

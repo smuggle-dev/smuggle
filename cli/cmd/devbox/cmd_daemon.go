@@ -1,0 +1,62 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/devbox-dev/devbox/internal/agent"
+	"github.com/devbox-dev/devbox/internal/daemon"
+	"github.com/devbox-dev/devbox/internal/workspace"
+	"github.com/spf13/cobra"
+)
+
+func daemonCmd() *cobra.Command {
+	var dir string
+	var pollSeconds int
+	var all bool
+	cmd := &cobra.Command{
+		Use:   "daemon",
+		Short: "Continuously watch and sync workspaces",
+		Long:  "Watch one workspace (-C), or every registered workspace (--all, used by the background service).",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+			defer stop()
+			logf := func(f string, a ...any) { fmt.Printf(f+"\n", a...) }
+
+			if all {
+				fmt.Println("devbox agent watching all registered workspaces (Ctrl-C to stop)")
+				err := agent.RunAll(ctx, agent.Options{
+					Poll: time.Duration(pollSeconds) * time.Second,
+					Log:  logf,
+				})
+				if err == context.Canceled {
+					return nil
+				}
+				return err
+			}
+
+			ws, err := workspace.Open(dir)
+			if err != nil {
+				return err
+			}
+			fmt.Printf("devbox daemon watching %s (Ctrl-C to stop)\n", ws.Dir)
+			err = daemon.Run(ctx, ws.Engine, ws.Matcher, daemon.Options{
+				Debounce: time.Duration(ws.Cfg.DebounceMsOrDefault()) * time.Millisecond,
+				Poll:     time.Duration(pollSeconds) * time.Second,
+				Log:      logf,
+			})
+			if err == context.Canceled {
+				return nil
+			}
+			return err
+		},
+	}
+	cmd.Flags().StringVarP(&dir, "dir", "C", ".", "workspace directory (single-workspace mode)")
+	cmd.Flags().BoolVar(&all, "all", false, "watch every registered workspace")
+	cmd.Flags().IntVar(&pollSeconds, "poll", 5, "seconds between remote pull checks")
+	return cmd
+}
