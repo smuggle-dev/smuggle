@@ -1,7 +1,0 @@
-workspace_id = "wsp_0f3e275e33ad061da0"
-remote = "http://localhost:8787"
-ignore = []
-local_only = []
-
-[sync]
-  debounce_ms = 500

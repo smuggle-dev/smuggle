@@ -48,7 +48,7 @@ func defaultRemote() string {
 	if r := os.Getenv("DEVBOX_REMOTE"); r != "" {
 		return r
 	}
-	return "http://localhost:8787"
+	return "https://devbox-navy.vercel.app"
 }
 
 // readLine reads a visible line from stdin, falling back to an env var.
