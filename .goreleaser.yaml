@@ -53,7 +53,7 @@ snapshot:
 changelog:
   use: git
   sort: asc
-  format: "{{ .SHA }}: {{ .Message }} ({{ .Author }})"
+  format: "{{ .SHA }}: {{ .Message }}"
   filters:
     exclude:
       - "^docs:"
