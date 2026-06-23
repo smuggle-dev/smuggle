@@ -26,66 +26,63 @@ func TestSealOpenRoundtrip(t *testing.T) {
 	}
 }
 
-// The full account-key flow: password unlocks the account key on any device,
-// which unlocks each workspace's data key.
-func TestPasswordAccountKeyFlow(t *testing.T) {
-	salt, _ := NewSalt()
-
-	// Signup (device A): derive wrap key, generate + wrap the account key.
-	_, wrapA, err := DeriveLoginWrap("hunter2-correct-horse", salt)
+// The recovery-key flow: a 256-bit recovery key unlocks the account key on any
+// device, which unlocks each workspace's data key. The password is auth-only and
+// never appears here.
+func TestRecoveryAccountKeyFlow(t *testing.T) {
+	rcvSalt, _ := NewSalt()
+	rk, err := GenerateRecoveryKey()
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	// Signup: derive recovery wrap key, generate + wrap the account key.
+	_, rcvWrap, _ := DeriveRecovery(rk, rcvSalt)
 	accountKey, _ := GenerateKey()
-	wrappedAccount, _ := Seal(wrapA, accountKey)
+	wrappedAccount, _ := Seal(rcvWrap, accountKey)
 
 	// A workspace data key, wrapped by the account key.
 	dataKey, _ := GenerateKey()
 	wrappedData, _ := Seal(accountKey, dataKey)
 
-	// New device (B): only the password — no recovery key.
-	loginB, wrapB, _ := DeriveLoginWrap("hunter2-correct-horse", salt)
-	gotAccount, err := Open(wrapB, wrappedAccount)
+	// New device: paste the recovery key (tolerant of formatting).
+	messy := strings.ToLower(strings.ReplaceAll(rk, "-", " "))
+	_, rcvWrap2, _ := DeriveRecovery(messy, rcvSalt)
+	gotAccount, err := Open(rcvWrap2, wrappedAccount)
 	if err != nil || !bytes.Equal(gotAccount, accountKey) {
-		t.Fatalf("device B could not unwrap account key: %v", err)
+		t.Fatalf("device could not unwrap account key: %v", err)
 	}
 	gotData, err := Open(gotAccount, wrappedData)
 	if err != nil || !bytes.Equal(gotData, dataKey) {
-		t.Fatalf("device B could not unwrap data key: %v", err)
-	}
-
-	// loginKey is deterministic for the same password+salt (used as the verifier).
-	loginA, _, _ := DeriveLoginWrap("hunter2-correct-horse", salt)
-	if !bytes.Equal(loginA, loginB) {
-		t.Fatal("loginKey should match across devices")
+		t.Fatalf("device could not unwrap data key: %v", err)
 	}
 }
 
-func TestWrongPasswordCannotUnwrap(t *testing.T) {
+func TestRecoveryVerifierDeterministic(t *testing.T) {
 	salt, _ := NewSalt()
-	_, wrap, _ := DeriveLoginWrap("right-password", salt)
-	accountKey, _ := GenerateKey()
-	wrapped, _ := Seal(wrap, accountKey)
-
-	_, badWrap, _ := DeriveLoginWrap("wrong-password", salt)
-	if _, err := Open(badWrap, wrapped); err == nil {
-		t.Fatal("wrong password must not unwrap the account key")
+	rk, _ := GenerateRecoveryKey()
+	auth1, _, _ := DeriveRecovery(rk, salt)
+	auth2, _, _ := DeriveRecovery(rk, salt)
+	if !bytes.Equal(auth1, auth2) {
+		t.Fatal("recovery verifier must be stable for password-reset auth")
+	}
+	other, _ := GenerateRecoveryKey()
+	authOther, _, _ := DeriveRecovery(other, salt)
+	if bytes.Equal(auth1, authOther) {
+		t.Fatal("different recovery keys must give different verifiers")
 	}
 }
 
-func TestRecoveryKeyUnwrapsAccountKey(t *testing.T) {
-	rcvSalt, _ := NewSalt()
+func TestWrongRecoveryKeyFails(t *testing.T) {
+	salt, _ := NewSalt()
 	rk, _ := GenerateRecoveryKey()
-	_, rcvWrap, _ := DeriveRecovery(rk, rcvSalt)
+	other, _ := GenerateRecoveryKey()
 	accountKey, _ := GenerateKey()
-	wrappedByRecovery, _ := Seal(rcvWrap, accountKey)
-
-	// Later: only the recovery key recovers the account key (tolerant of format).
-	messy := strings.ToLower(strings.ReplaceAll(rk, "-", " "))
-	_, rcvWrap2, _ := DeriveRecovery(messy, rcvSalt)
-	got, err := Open(rcvWrap2, wrappedByRecovery)
-	if err != nil || !bytes.Equal(got, accountKey) {
-		t.Fatalf("recovery key failed to unwrap account key: %v", err)
+	_, wrap, _ := DeriveRecovery(rk, salt)
+	wrapped, _ := Seal(wrap, accountKey)
+	_, badWrap, _ := DeriveRecovery(other, salt)
+	if _, err := Open(badWrap, wrapped); err == nil {
+		t.Fatal("wrong recovery key must not unwrap the account key")
 	}
 }
 

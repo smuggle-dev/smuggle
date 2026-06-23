@@ -24,6 +24,7 @@ import (
 
 var (
 	ErrNotLoggedIn = fmt.Errorf("not logged in: run `devbox login`")
+	ErrLocked      = fmt.Errorf("locked on this device: run `devbox unlock`")
 )
 
 // Workspace is an opened, ready-to-sync workspace.
@@ -93,7 +94,7 @@ func resolveDataKey(ks keystore.Store, client *api.Client, remote, workspaceID s
 		return nil, err
 	}
 	if !ok {
-		return nil, ErrNotLoggedIn
+		return nil, ErrLocked
 	}
 	accountKey, err := base64.StdEncoding.DecodeString(akB64)
 	if err != nil {

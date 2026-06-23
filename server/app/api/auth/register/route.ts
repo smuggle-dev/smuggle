@@ -6,16 +6,15 @@ export const dynamic = "force-dynamic";
 
 interface Body {
   email?: string;
-  login_key?: string; // client-derived verifier material (never the password)
-  login_salt_b64?: string;
-  wrapped_account_key_b64?: string;
+  password?: string; // normal auth credential (not used for encryption)
   recovery_salt_b64?: string;
-  recovery_verifier?: string; // recovery-key-derived verifier material
-  wrapped_account_key_recovery_b64?: string;
+  recovery_verifier?: string; // recovery-key-derived verifier (for password reset)
+  wrapped_account_key_b64?: string; // account key wrapped by the recovery-key-derived key
 }
 
-// POST /api/auth/register — create an account. The client has already derived
-// keys from the password locally; we only ever receive verifiers + wrapped keys.
+// POST /api/auth/register — create an account. The account key is wrapped by the
+// recovery key on the client; we receive only that wrapped blob plus a normal
+// password hash and a recovery verifier. The server can't decrypt anything.
 export async function POST(req: Request) {
   let b: Body;
   try {
@@ -24,31 +23,21 @@ export async function POST(req: Request) {
     return Response.json({ error: "invalid json" }, { status: 400 });
   }
   const email = (b.email || "").trim().toLowerCase();
-  if (
-    !email ||
-    !b.login_key ||
-    !b.login_salt_b64 ||
-    !b.wrapped_account_key_b64 ||
-    !b.recovery_salt_b64 ||
-    !b.recovery_verifier ||
-    !b.wrapped_account_key_recovery_b64
-  ) {
-    return Response.json({ error: "missing fields" }, { status: 400 });
+  if (!email || !b.password || b.password.length < 8 || !b.recovery_salt_b64 || !b.recovery_verifier || !b.wrapped_account_key_b64) {
+    return Response.json({ error: "missing fields (password min 8 chars)" }, { status: 400 });
   }
 
-  const login = hashPassword(b.login_key);
+  const pw = hashPassword(b.password);
   const recovery = hashPassword(b.recovery_verifier);
   try {
     const user = await store().createUser({
       email,
-      pwSalt: login.salt,
-      pwHash: login.hash,
-      loginSaltB64: b.login_salt_b64,
-      wrappedAccountKeyB64: b.wrapped_account_key_b64,
+      pwSalt: pw.salt,
+      pwHash: pw.hash,
       recoverySaltB64: b.recovery_salt_b64,
       recoveryPwSalt: recovery.salt,
       recoveryPwHash: recovery.hash,
-      wrappedAccountKeyRecoveryB64: b.wrapped_account_key_recovery_b64,
+      wrappedAccountKeyB64: b.wrapped_account_key_b64,
     });
     const token = await store().createToken(user.id);
     await setSession(token);

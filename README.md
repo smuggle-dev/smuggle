@@ -6,14 +6,15 @@ machines. And unlike git, secret files like `.env` are **synced** (encrypted),
 not ignored, so a fresh machine is ready to run without copying secrets by hand.
 
 ```
-devbox login --register          # create an account (email + password)
+devbox login --register          # create an account (email + password) → shows a recovery key
 devbox init .                    # turn the current folder into a workspace
 devbox service install           # background agent: starts at login, watches all workspaces
 
-# on another machine — just your password, no recovery key:
-devbox login                     # same account
-devbox clone <id> ~/work         # decrypts using the account key your password unlocked
-devbox service install           # same one-time setup
+# on another machine:
+devbox login                     # email + password
+devbox unlock                    # paste your recovery key once (unlocks decryption on this device)
+devbox clone <id> ~/work
+devbox service install
 ```
 
 `devbox service install` registers a per-user background agent (launchd / systemd
@@ -36,15 +37,15 @@ All encryption happens on your device. The server stores **only ciphertext** —
 encrypted file blobs and an encrypted manifest — and never sees your file
 contents or even their paths.
 
-Auth and encryption are deliberately separate, both driven by your **account
-password** — which is turned into keys *on your device* (Argon2id) and never sent
-to the server. One half logs you in; the other half unlocks a random account key
-that decrypts your workspaces. So a new machine needs **only your password** — no
-recovery key to paste. The server can authenticate you but **cannot decrypt your
-files**; it only holds *wrapped* keys. A one-time **recovery key** (shown at
-signup) is a backup for a forgotten password — used only by `devbox recover`.
-The website derives the same keys in the browser (Argon2id via WASM), so it never
-sends your password either. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Auth and encryption use **two separate secrets**. Your **password** logs you in
+(normal account auth) — it's *never* used as an encryption key. Your files are
+encrypted under a random account key that is wrapped by a **256-bit recovery key**
+(shown once at signup); a new device runs `devbox unlock` and pastes it once. The
+server can authenticate you but **cannot decrypt your files** — it only holds
+*wrapped* keys, and the recovery key never reaches it. Because encryption rides on
+the 256-bit recovery key (not the password), a weak password or a database breach
+can't expose your files, and changing your password never affects them. See
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Layout
 

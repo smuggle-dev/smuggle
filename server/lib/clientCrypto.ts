@@ -59,15 +59,6 @@ async function hkdf(ikm: Uint8Array, info: string): Promise<Uint8Array> {
   return new Uint8Array(bits);
 }
 
-// DeriveLoginWrap mirrors crypto.DeriveLoginWrap in the Go CLI.
-export async function deriveLoginWrap(password: string, salt: Uint8Array) {
-  const master = await argon2Master(password, salt);
-  return {
-    loginKey: await hkdf(master, "devbox-login-v1"),
-    wrapKey: await hkdf(master, "devbox-wrap-v1"),
-  };
-}
-
 // DeriveRecovery mirrors crypto.DeriveRecovery (recovery key is normalized).
 export async function deriveRecovery(recoveryKey: string, salt: Uint8Array) {
   const norm = recoveryKey.toUpperCase().replace(/-/g, "").replace(/\s/g, "").replace(/^DVBX/, "");
@@ -99,7 +90,7 @@ export async function open(key: Uint8Array, blob: Uint8Array): Promise<Uint8Arra
 // Recovery key generation, mirroring the Go format (DVBX-XXXX-... Crockford b32).
 const RK_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 export function generateRecoveryKey(): string {
-  const raw = randomBytes(16);
+  const raw = randomBytes(32); // 256-bit — the sole secret protecting the account key
   // base32 (Crockford) without padding
   let bits = 0;
   let value = 0;

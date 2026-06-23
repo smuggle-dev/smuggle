@@ -64,7 +64,7 @@ func RunAll(ctx context.Context, opts Options) error {
 				mu.Lock()
 				delete(running, dir)
 				mu.Unlock()
-				if !errors.Is(err, workspace.ErrNotLoggedIn) {
+				if !errors.Is(err, workspace.ErrNotLoggedIn) && !errors.Is(err, workspace.ErrLocked) {
 					opts.Log("skip %s: %v", dir, err)
 				}
 				continue

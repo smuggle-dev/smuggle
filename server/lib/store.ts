@@ -19,25 +19,22 @@ import { R2Store } from "./r2Store";
 
 export interface NewUser {
   email: string;
-  pwSalt: string; // scrypt salt for the login verifier
-  pwHash: string; // scrypt(loginKey)
-  loginSaltB64: string; // Argon2id salt for client password derivation
-  wrappedAccountKeyB64: string; // account key sealed by the password-derived wrap key
+  pwSalt: string; // scrypt salt for the password (normal auth credential)
+  pwHash: string; // scrypt(password)
   recoverySaltB64: string; // Argon2id salt for the recovery key
   recoveryPwSalt: string; // scrypt salt for the recovery verifier
-  recoveryPwHash: string; // scrypt(recoveryAuthKey)
-  wrappedAccountKeyRecoveryB64: string; // account key sealed by the recovery wrap key
+  recoveryPwHash: string; // scrypt(recoveryAuthKey) — proves the recovery key for password reset
+  wrappedAccountKeyB64: string; // account key sealed by the recovery-key-derived wrap key
 }
 export interface User extends NewUser {
   id: string;
 }
 
-// Credentials to rotate when a password is changed/reset.
+// Credentials to rotate when the password is changed/reset. Only the password
+// changes — the recovery key (and thus the wrapped account key) is untouched.
 export interface NewCredentials {
   pwSalt: string;
   pwHash: string;
-  loginSaltB64: string;
-  wrappedAccountKeyB64: string;
 }
 
 export interface WorkspaceMeta {
@@ -122,7 +119,8 @@ export class FsStore implements Store {
   async updateCredentials(userId: string, c: NewCredentials): Promise<void> {
     const user = await this.getUserById(userId);
     if (!user) throw new Error("no such user");
-    Object.assign(user, c);
+    user.pwSalt = c.pwSalt;
+    user.pwHash = c.pwHash;
     await this.writeJSON(this.p("users", `${userId}.json`), user);
   }
 

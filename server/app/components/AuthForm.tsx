@@ -3,15 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  b64encode,
-  b64decode,
-  deriveLoginWrap,
-  deriveRecovery,
-  generateRecoveryKey,
-  randomBytes,
-  seal,
-} from "@/lib/clientCrypto";
+import { b64encode, deriveRecovery, generateRecoveryKey, randomBytes, seal } from "@/lib/clientCrypto";
 
 export default function AuthForm({ mode }: { mode: "register" | "login" }) {
   const router = useRouter();
@@ -41,51 +33,39 @@ export default function AuthForm({ mode }: { mode: "register" | "login" }) {
     }
   }
 
-  // All key derivation happens here, in the browser. The server never sees the
-  // password — only a login verifier and the wrapped (encrypted) account key.
+  // Register: the password is a normal auth credential; the account key is
+  // generated here and wrapped by a 256-bit recovery key (also generated here).
+  // The server only ever receives the wrapped key and verifiers.
   async function register() {
-    const loginSalt = randomBytes(16);
-    const { loginKey, wrapKey } = await deriveLoginWrap(password, loginSalt);
     const accountKey = randomBytes(32);
-    const wrappedAccount = await seal(wrapKey, accountKey);
-
     const rk = generateRecoveryKey();
     const recoverySalt = randomBytes(16);
     const rcv = await deriveRecovery(rk, recoverySalt);
-    const wrappedAccountRecovery = await seal(rcv.wrapKey, accountKey);
+    const wrappedAccount = await seal(rcv.wrapKey, accountKey);
 
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         email,
-        login_key: b64encode(loginKey),
-        login_salt_b64: b64encode(loginSalt),
-        wrapped_account_key_b64: b64encode(wrappedAccount),
+        password,
         recovery_salt_b64: b64encode(recoverySalt),
         recovery_verifier: b64encode(rcv.authKey),
-        wrapped_account_key_recovery_b64: b64encode(wrappedAccountRecovery),
+        wrapped_account_key_b64: b64encode(wrappedAccount),
       }),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Registration failed.");
-    // Show the recovery key once before continuing.
-    setRecoveryKey(rk);
+    setRecoveryKey(rk); // show once before continuing
     setBusy(false);
   }
 
+  // Login is a normal password POST — the website never decrypts files, so it
+  // doesn't need any keys, just authentication.
   async function login() {
-    const pre = await fetch("/api/auth/prelogin", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    if (!pre.ok) throw new Error("Could not start login.");
-    const { login_salt_b64 } = await pre.json();
-    const { loginKey } = await deriveLoginWrap(password, b64decode(login_salt_b64));
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, login_key: b64encode(loginKey) }),
+      body: JSON.stringify({ email, password }),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Invalid credentials.");
     router.push("/dashboard");
@@ -99,8 +79,9 @@ export default function AuthForm({ mode }: { mode: "register" | "login" }) {
         <div className="card">
           <h1>Save your recovery key</h1>
           <p className="muted">
-            This is shown once. Store it in your password manager — it can unlock your account if you
-            ever forget your password. You normally just sign in with your password.
+            Shown once. Store it in your password manager — you&apos;ll need it to unlock devbox on
+            each new device (and to reset a forgotten password). It&apos;s the only thing that can
+            decrypt your files; we can&apos;t recover it.
           </p>
           <pre className="codeblock" style={{ textAlign: "center", fontSize: "1.05rem" }}>
             {recoveryKey}
@@ -125,7 +106,7 @@ export default function AuthForm({ mode }: { mode: "register" | "login" }) {
         <h1>{isRegister ? "Create your account" : "Welcome back"}</h1>
         <p className="muted">
           {isRegister
-            ? "Your password is turned into keys in your browser — we never see it."
+            ? "Your password signs you in; a recovery key (generated next) encrypts your files end-to-end."
             : "Log in to manage your workspaces."}
         </p>
         <form onSubmit={submit}>

@@ -42,21 +42,9 @@ export class PgStore implements MetaStore {
   async createUser(u: NewUser): Promise<User> {
     const id = newUserId();
     await this.q(
-      `insert into users(id,email,pw_salt,pw_hash,login_salt_b64,wrapped_account_key_b64,
-         recovery_salt_b64,recovery_pw_salt,recovery_pw_hash,wrapped_account_key_recovery_b64)
-       values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [
-        id,
-        u.email,
-        u.pwSalt,
-        u.pwHash,
-        u.loginSaltB64,
-        u.wrappedAccountKeyB64,
-        u.recoverySaltB64,
-        u.recoveryPwSalt,
-        u.recoveryPwHash,
-        u.wrappedAccountKeyRecoveryB64,
-      ],
+      `insert into users(id,email,pw_salt,pw_hash,recovery_salt_b64,recovery_pw_salt,recovery_pw_hash,wrapped_account_key_b64)
+       values($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [id, u.email, u.pwSalt, u.pwHash, u.recoverySaltB64, u.recoveryPwSalt, u.recoveryPwHash, u.wrappedAccountKeyB64],
     );
     return { id, ...u };
   }
@@ -67,12 +55,10 @@ export class PgStore implements MetaStore {
       email: r.email,
       pwSalt: r.pw_salt,
       pwHash: r.pw_hash,
-      loginSaltB64: r.login_salt_b64,
-      wrappedAccountKeyB64: r.wrapped_account_key_b64,
       recoverySaltB64: r.recovery_salt_b64,
       recoveryPwSalt: r.recovery_pw_salt,
       recoveryPwHash: r.recovery_pw_hash,
-      wrappedAccountKeyRecoveryB64: r.wrapped_account_key_recovery_b64,
+      wrappedAccountKeyB64: r.wrapped_account_key_b64,
     };
   }
   async getUserByEmail(email: string): Promise<User | null> {
@@ -84,10 +70,7 @@ export class PgStore implements MetaStore {
     return rows[0] ? this.mapUser(rows[0]) : null;
   }
   async updateCredentials(userId: string, c: NewCredentials): Promise<void> {
-    await this.q(
-      "update users set pw_salt=$2, pw_hash=$3, login_salt_b64=$4, wrapped_account_key_b64=$5 where id=$1",
-      [userId, c.pwSalt, c.pwHash, c.loginSaltB64, c.wrappedAccountKeyB64],
-    );
+    await this.q("update users set pw_salt=$2, pw_hash=$3 where id=$1", [userId, c.pwSalt, c.pwHash]);
   }
 
   async createToken(userId: string): Promise<string> {
@@ -164,12 +147,10 @@ create table if not exists users (
   email text unique not null,
   pw_salt text not null,
   pw_hash text not null,
-  login_salt_b64 text not null,
-  wrapped_account_key_b64 text not null,
   recovery_salt_b64 text not null,
   recovery_pw_salt text not null,
   recovery_pw_hash text not null,
-  wrapped_account_key_recovery_b64 text not null,
+  wrapped_account_key_b64 text not null,
   created_at timestamptz not null default now()
 );
 create table if not exists tokens (

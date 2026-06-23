@@ -16,31 +16,32 @@ numbers, and nothing else.
 
 ## Authentication vs. encryption
 
-Separate on purpose, both driven by one **account password** that is turned into
-keys **on the device** (Argon2id) and never sent to the server:
+Deliberately separate, with **two distinct secrets**:
 
-```
-password ─Argon2id(loginSalt)─► master ─HKDF─► loginKey  → verifier sent to server (auth)
-                                        └HKDF─► wrapKey   → stays on device (decrypt)
-```
+- **Authentication = your password.** Normal account login: the client sends the
+  password over TLS, the server stores a scrypt hash and issues a token. The
+  password is *only* an auth credential — it never touches the encryption keys,
+  so a server that sees it (or a stolen password hash) still can't decrypt files.
+- **Encryption = your recovery key.** A random per-user **account key** is wrapped
+  by a **256-bit recovery key** (Argon2id → wrap key) and stored on the server,
+  which can't unwrap it. Each workspace's random **data key** is wrapped by the
+  account key. A new device logs in (password) then runs `devbox unlock` once,
+  pasting the recovery key to unwrap + cache the account key.
 
-- **Authentication**: the client sends only a *verifier* of `loginKey`; the
-  server stores a scrypt hash of it (like a password hash) and issues a token.
-  It never sees the password or `wrapKey`.
-- **Encryption**: a random per-user **account key** is wrapped by `wrapKey` and
-  stored on the server (it can't unwrap it). Each workspace's random **data key**
-  is wrapped by the account key. A new device just needs the **password**: derive
-  `wrapKey` → unwrap the account key → unwrap each workspace data key. **No
-  recovery key is typed during normal setup.**
+This split means: a database breach exposes only scrypt(password) [useless for
+decryption] and the recovery-wrapped account key [protected by 256 bits, not
+brute-forceable]. **A weak password can never expose your files.** Password
+changes never touch the keys, so they can't break decryption.
 
 ## Cryptography
 
 - **Account key / data keys** are wrapped with **AES-256-GCM** (`Seal`/`Open`),
   chosen so the browser (WebCrypto) and the Go CLI interoperate — a key wrapped
   in one opens in the other (verified by a cross-impl known-answer test).
-- **Recovery key**: a high-entropy code shown **once at signup**. It wraps a
-  second copy of the account key (via its own Argon2id-derived key). Used only by
-  `devbox recover` to reset a forgotten password — never during normal setup.
+- **Recovery key**: a 256-bit code shown **once at signup**. Argon2id derives a
+  verifier (proves the key to reset a forgotten password) and a wrap key
+  (unwraps the account key). The server stores neither — only a scrypt hash of
+  the verifier and the wrapped account key.
 - **File contents & manifest** are encrypted with **XChaCha20-Poly1305** and
   blob IDs are HMAC-SHA256 — these are touched only by the Go client.
 - **Sub-keys** (HKDF-SHA256 from the data key):

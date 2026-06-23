@@ -29,7 +29,7 @@ import (
 // Argon2id-derived keys), used only if the password is forgotten.
 
 const (
-	recoveryKeyBytes = 16 // 128 bits of entropy
+	recoveryKeyBytes = 32 // 256 bits — the sole secret protecting the account key
 )
 
 var rkEncoding = base32.NewEncoding("0123456789ABCDEFGHJKMNPQRSTVWXYZ").WithPadding(base32.NoPadding)
@@ -54,20 +54,11 @@ func KeysFromDataKey(dk []byte) (*Keys, error) {
 	}, nil
 }
 
-// DeriveLoginWrap derives the login verifier key and the (device-only) wrap key
-// from a password and the user's salt.
-func DeriveLoginWrap(password string, salt []byte) (loginKey, wrapKey []byte, err error) {
-	if password == "" {
-		return nil, nil, fmt.Errorf("password must not be empty")
-	}
-	if len(salt) != SaltSize {
-		return nil, nil, fmt.Errorf("salt must be %d bytes", SaltSize)
-	}
-	master := argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, KeySize)
-	return hkdfExpand(master, "devbox-login-v1"), hkdfExpand(master, "devbox-wrap-v1"), nil
-}
-
 // DeriveRecovery derives the recovery verifier and wrap keys from a recovery key.
+// The verifier proves possession (to reset a forgotten password); the wrap key
+// unwraps the account key. The password is NOT used for encryption in this model
+// — it's only an authentication credential — so encryption strength rests
+// entirely on this 256-bit recovery key.
 func DeriveRecovery(recoveryKey string, salt []byte) (authKey, wrapKey []byte, err error) {
 	if len(salt) != SaltSize {
 		return nil, nil, fmt.Errorf("salt must be %d bytes", SaltSize)
