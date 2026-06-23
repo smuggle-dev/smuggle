@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/getlantern/systray"
+	"github.com/smuggle-dev/smuggle/internal/agent"
 	"github.com/smuggle-dev/smuggle/internal/registry"
 )
 
@@ -21,12 +22,12 @@ type wsSlot struct {
 }
 
 var (
-	mAuth    *systray.MenuItem
-	mService *systray.MenuItem
-	mSyncAll *systray.MenuItem
-	mQuit    *systray.MenuItem
-	slots    [maxWorkspaces]wsSlot
-	slotMu   sync.Mutex
+	mAuth      *systray.MenuItem
+	mSyncAll   *systray.MenuItem
+	mLoginItem *systray.MenuItem
+	mQuit      *systray.MenuItem
+	slots      [maxWorkspaces]wsSlot
+	slotMu     sync.Mutex
 )
 
 func onReady() {
@@ -34,13 +35,12 @@ func onReady() {
 	systray.SetTooltip("smuggle — encrypted sync")
 	systray.SetIcon(iconBytes("gray"))
 
+	go agent.RunAll(agentCtx, agent.Options{
+		Log: func(string, ...any) {},
+	})
+
 	mAuth = systray.AddMenuItem("Checking...", "")
 	mAuth.Disable()
-
-	systray.AddSeparator()
-
-	mService = systray.AddMenuItem("Service: checking...", "")
-	mService.Disable()
 
 	systray.AddSeparator()
 
@@ -65,6 +65,13 @@ func onReady() {
 
 	systray.AddSeparator()
 
+	mLoginItem = systray.AddMenuItem("Start at Login", "Launch smuggle automatically at login")
+	if isLoginItem() {
+		mLoginItem.Check()
+	}
+
+	systray.AddSeparator()
+
 	mQuit = systray.AddMenuItem("Quit", "")
 
 	go pollLoop()
@@ -73,6 +80,8 @@ func onReady() {
 			select {
 			case <-mSyncAll.ClickedCh:
 				go syncAll()
+			case <-mLoginItem.ClickedCh:
+				toggleLoginItem()
 			case <-mQuit.ClickedCh:
 				systray.Quit()
 			}
@@ -80,7 +89,9 @@ func onReady() {
 	}()
 }
 
-func onExit() {}
+func onExit() {
+	agentCancel()
+}
 
 func pollLoop() {
 	update()
@@ -94,28 +105,12 @@ func pollLoop() {
 func update() {
 	s := collectStatus()
 
-	switch {
-	case !s.Auth.LoggedIn:
-		systray.SetIcon(iconBytes("error"))
-	case !s.Service.Running:
-		systray.SetIcon(iconBytes("warn"))
-	default:
-		systray.SetIcon(iconBytes("ok"))
-	}
-
 	if s.Auth.LoggedIn {
+		systray.SetIcon(iconBytes("ok"))
 		mAuth.SetTitle("Logged in")
 	} else {
+		systray.SetIcon(iconBytes("error"))
 		mAuth.SetTitle("Not logged in — run: smuggle login")
-	}
-
-	switch {
-	case s.Service.Running:
-		mService.SetTitle("Service: running")
-	case s.Service.Installed:
-		mService.SetTitle("Service: stopped")
-	default:
-		mService.SetTitle("Service: not installed — run: smuggle service install")
 	}
 
 	updateSlots(s.Workspaces)
@@ -134,6 +129,18 @@ func updateSlots(workspaces []WorkspaceStatus) {
 		} else {
 			slots[i].dir = ""
 			slots[i].item.Hide()
+		}
+	}
+}
+
+func toggleLoginItem() {
+	if isLoginItem() {
+		if removeLoginItem() == nil {
+			mLoginItem.Uncheck()
+		}
+	} else {
+		if addLoginItem() == nil {
+			mLoginItem.Check()
 		}
 	}
 }
@@ -164,8 +171,7 @@ func syncAll() {
 }
 
 func smuggleBin() (string, error) {
-	self, err := os.Executable()
-	if err == nil {
+	if self, err := os.Executable(); err == nil {
 		candidate := filepath.Join(filepath.Dir(self), "smuggle")
 		if _, err := os.Stat(candidate); err == nil {
 			return candidate, nil

@@ -9,18 +9,12 @@ import (
 	"github.com/smuggle-dev/smuggle/internal/index"
 	"github.com/smuggle-dev/smuggle/internal/keystore"
 	"github.com/smuggle-dev/smuggle/internal/registry"
-	"github.com/smuggle-dev/smuggle/internal/service"
 )
 
 const defaultRemote = "https://smuggle.dev"
 
 type AuthStatus struct {
 	LoggedIn bool
-}
-
-type ServiceStatus struct {
-	Installed bool
-	Running   bool
 }
 
 type WorkspaceStatus struct {
@@ -39,14 +33,12 @@ func (ws WorkspaceStatus) SyncSummary() string {
 
 type AppStatus struct {
 	Auth       AuthStatus
-	Service    ServiceStatus
 	Workspaces []WorkspaceStatus
 }
 
 func collectStatus() AppStatus {
 	return AppStatus{
 		Auth:       collectAuthStatus(),
-		Service:    collectServiceStatus(),
 		Workspaces: collectWorkspaces(),
 	}
 }
@@ -58,15 +50,6 @@ func collectAuthStatus() AuthStatus {
 	}
 	_, ok, _ := ks.Get(keystore.TokenKey(getRemote()))
 	return AuthStatus{LoggedIn: ok}
-}
-
-func collectServiceStatus() ServiceStatus {
-	summary, err := service.Status()
-	if err != nil {
-		return ServiceStatus{}
-	}
-	installed := summary != "not installed"
-	return ServiceStatus{Installed: installed, Running: installed}
 }
 
 func collectWorkspaces() []WorkspaceStatus {
