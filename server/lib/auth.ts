@@ -1,0 +1,40 @@
+import crypto from "node:crypto";
+import { store } from "./store";
+
+// --- password hashing (scrypt; no external deps) ---------------------------
+
+export function hashPassword(password: string): { salt: string; hash: string } {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 32).toString("hex");
+  return { salt, hash };
+}
+
+export function verifyPassword(password: string, salt: string, expectedHash: string): boolean {
+  const hash = crypto.scryptSync(password, salt, 32);
+  const expected = Buffer.from(expectedHash, "hex");
+  return hash.length === expected.length && crypto.timingSafeEqual(hash, expected);
+}
+
+// --- request authentication ------------------------------------------------
+
+function bearer(req: Request): string {
+  const h = req.headers.get("authorization") || "";
+  return h.startsWith("Bearer ") ? h.slice(7) : "";
+}
+
+// requireUser resolves the access token to a user id, or null if unauthenticated.
+export async function requireUser(req: Request): Promise<string | null> {
+  const token = bearer(req);
+  if (!token) return null;
+  return store().userIdForToken(token);
+}
+
+// requireWorkspaceAccess returns the user id iff the caller is authenticated and
+// owns the workspace. (Team membership checks slot in here later.)
+export async function requireWorkspaceAccess(req: Request, workspaceId: string): Promise<string | null> {
+  const userId = await requireUser(req);
+  if (!userId) return null;
+  const meta = await store().getMeta(workspaceId);
+  if (!meta || meta.ownerId !== userId) return null;
+  return userId;
+}

@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "device": "",
+  "entries": {
+    "yamum.txt": {
+      "path": "yamum.txt",
+      "blob_id": "63e38da98df31c37248374694e7848be81ba0ce786986a661e14f4196c963635",
+      "size": 10,
+      "mtime_ns": 1782213988282523777
+    }
+  }
+}

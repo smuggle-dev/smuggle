@@ -1,0 +1,17 @@
+# Build artifacts
+/cli/devbox
+devbox
+/dist/
+
+# Server
+server/node_modules/
+server/.next/
+server/.data/
+server/next-env.d.ts
+
+# OS
+.DS_Store
+
+# local env (secrets)
+server/.env
+server/.env*.local

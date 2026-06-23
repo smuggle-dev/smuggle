@@ -1,0 +1,66 @@
+# GoReleaser config — builds the devbox CLI for all platforms, publishes a
+# GitHub Release with checksums, and updates the Homebrew tap.
+# Validate: goreleaser check
+# Dry run:  goreleaser build --snapshot --clean
+version: 2
+
+project_name: devbox
+
+builds:
+  - id: devbox
+    dir: cli # the Go module lives in cli/
+    main: ./cmd/devbox
+    binary: devbox
+    env:
+      - CGO_ENABLED=0 # static binary, pure-Go deps only
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  github:
+    owner: devbox-dev
+    name: devbox
+
+# Homebrew tap: brew install devbox-dev/tap/devbox
+# Requires a separate github.com/devbox-dev/homebrew-tap repo and a token with
+# write access (GoReleaser uses HOMEBREW_TAP_GITHUB_TOKEN / GITHUB_TOKEN).
+homebrew_casks:
+  - name: devbox
+    repository:
+      owner: devbox-dev
+      name: homebrew-tap
+    homepage: "https://github.com/devbox-dev/devbox"
+    description: "Dropbox for devs — continuous, end-to-end-encrypted folder sync"
+    # Unsigned binary: strip the quarantine xattr so Gatekeeper doesn't block it.
+    # (Replace with real codesigning + notarization once you have a Developer ID.)
+    hooks:
+      post:
+        install: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/devbox"]
+          end

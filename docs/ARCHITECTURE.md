@@ -1,0 +1,107 @@
+# Architecture
+
+devbox keeps a folder mirrored across a user's machines, continuously and
+automatically, with everything end-to-end encrypted. The server is a
+**zero-knowledge** rendezvous point: it stores ciphertext and assigns version
+numbers, and nothing else.
+
+```
+┌── Machine A ──────────┐         ┌── Backend (Next.js) ────────┐         ┌── Machine B ──────────┐
+│ devbox CLI / daemon   │         │  /api/workspaces            │         │ devbox CLI / daemon   │
+│  fsnotify → scan      │  HTTPS  │  - meta (salt, token)       │  HTTPS  │  poll → pull          │
+│  hash → encrypt → PUT │ ──────► │  - encrypted blobs          │ ◄────── │  decrypt → write disk │
+│  encrypt manifest     │         │  - encrypted manifests (vN) │         │                       │
+└───────────────────────┘         └─────────────────────────────┘         └───────────────────────┘
+```
+
+## Authentication vs. encryption
+
+Separate on purpose, both driven by one **account password** that is turned into
+keys **on the device** (Argon2id) and never sent to the server:
+
+```
+password ─Argon2id(loginSalt)─► master ─HKDF─► loginKey  → verifier sent to server (auth)
+                                        └HKDF─► wrapKey   → stays on device (decrypt)
+```
+
+- **Authentication**: the client sends only a *verifier* of `loginKey`; the
+  server stores a scrypt hash of it (like a password hash) and issues a token.
+  It never sees the password or `wrapKey`.
+- **Encryption**: a random per-user **account key** is wrapped by `wrapKey` and
+  stored on the server (it can't unwrap it). Each workspace's random **data key**
+  is wrapped by the account key. A new device just needs the **password**: derive
+  `wrapKey` → unwrap the account key → unwrap each workspace data key. **No
+  recovery key is typed during normal setup.**
+
+## Cryptography
+
+- **Account key / data keys** are wrapped with **AES-256-GCM** (`Seal`/`Open`),
+  chosen so the browser (WebCrypto) and the Go CLI interoperate — a key wrapped
+  in one opens in the other (verified by a cross-impl known-answer test).
+- **Recovery key**: a high-entropy code shown **once at signup**. It wraps a
+  second copy of the account key (via its own Argon2id-derived key). Used only by
+  `devbox recover` to reset a forgotten password — never during normal setup.
+- **File contents & manifest** are encrypted with **XChaCha20-Poly1305** and
+  blob IDs are HMAC-SHA256 — these are touched only by the Go client.
+- **Sub-keys** (HKDF-SHA256 from the data key):
+  - `encKey` — file & manifest encryption with **XChaCha20-Poly1305** (random
+    24-byte nonce prepended to each ciphertext; AEAD detects tampering).
+  - `nameKey` — keys an HMAC-SHA256 used to derive a **blob id** from plaintext.
+    Content-addressing gives dedup; the HMAC means the server can't confirm
+    whether a known file is present.
+- The **manifest is encrypted too**, so paths and filenames never reach the
+  server. (See `cli/internal/crypto`.)
+
+## Data model
+
+- **Entry** — one file: `{path, blobId, size, mtimeNs, executable}`.
+- **Manifest** — a full snapshot: `{version, device, entries[path]→Entry}`. Each
+  push is an immutable new version (the basis for future history/rollback).
+- Three manifests drive every sync: **base** (last synced, on disk in
+  `.devboxdata/base.json`), **local** (scanned from disk now), **remote** (latest
+  from the server, decrypted).
+
+## Sync loop (`cli/internal/sync`)
+
+1. **Scan** the workspace honouring `.devbox` ignore rules → `local` manifest.
+   Unchanged files (same size+mtime as base) reuse their cached blob id.
+2. **Fetch** the latest encrypted manifest, decrypt → `remote` (+ version).
+3. **Reconcile** base/local/remote per path:
+   - only local changed → take local (upload + push)
+   - only remote changed → take remote (download + write to disk)
+   - both changed identically → converged, no conflict
+   - both changed differently → **conflict**: remote wins on disk, the local
+     version is preserved as `name (conflicted copy …).ext` — never lost.
+4. **Upload** blobs the server lacks (content-addressed, idempotent), **apply**
+   remote writes/deletes to disk, then **push** a new encrypted manifest with
+   `parent_version`. A `409` (someone pushed first) triggers a re-read + retry.
+5. Persist the merged manifest as the new base.
+
+The daemon (`cli/internal/daemon`) wraps this: it debounces fsnotify events to
+push promptly and polls on an interval to pull other devices' changes (the MVP
+has no server push channel — see roadmap).
+
+## Backend (`server/`)
+
+Next.js route handlers over a `Store` interface:
+
+- `POST /api/auth/register` · `POST /api/auth/login` → `{access_token}`
+- `POST /api/auth/device` · `/device/token` · `/device/approve` → device flow
+- `POST /api/workspaces` → create (stores ownerId, salt, wrapped key) → `{id}`
+- `GET  /api/workspaces/:id` → public salt + wrapped key (owner only)
+- `GET/POST /api/workspaces/:id/manifest` → latest / append-with-parent-version
+- `GET/PUT  /api/workspaces/:id/blobs/:blobId` → encrypted content
+
+Passwords are scrypt-hashed. Access is authorized per request by access token →
+user → workspace ownership.
+
+The MVP `Store` is a filesystem adapter (`lib/store.ts`), suitable for local dev
+and self-hosting. The same interface is the seam for the production Vercel Blob +
+Neon Postgres adapter and for bring-your-own S3/R2/GCS buckets.
+
+## Trust boundary
+
+Everything above the HTTPS line is trusted (your machines, your passphrase).
+Everything below stores ciphertext only. A full server compromise leaks
+encrypted blobs and manifests and traffic metadata (sizes, timing, blob counts)
+— but not file contents, names, or paths.

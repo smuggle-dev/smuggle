@@ -1,0 +1,25 @@
+{
+  "name": "devbox-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-knowledge backend for devbox — stores only encrypted blobs and manifests",
+  "scripts": {
+    "dev": "next dev -p 8787",
+    "build": "next build",
+    "start": "next start -p 8787"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1075.0",
+    "hash-wasm": "^4.12.0",
+    "next": "^15.5.0",
+    "pg": "^8.22.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.20.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.6.0"
+  }
+}
