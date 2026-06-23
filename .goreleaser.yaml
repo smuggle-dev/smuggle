@@ -8,18 +8,36 @@ project_name: smuggle
 
 builds:
   - id: smuggle
-    dir: cli # the Go module lives in cli/
+    dir: cli
     main: ./cmd/smuggle
     binary: smuggle
     env:
-      - CGO_ENABLED=0 # static binary, pure-Go deps only
+      - CGO_ENABLED=0
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
     ldflags:
       - -s -w -X main.version={{ .Version }}
 
+  - id: smuggle-tray
+    dir: cli
+    main: ./cmd/smuggle-tray
+    binary: smuggle-tray
+    goos: [darwin]
+    goarch: [amd64, arm64]
+    env:
+      - CGO_ENABLED=1
+    overrides:
+      - goos: darwin
+        goarch: amd64
+        env:
+          - CGO_ENABLED=1
+          - "CC=clang -target x86_64-apple-macos10.12 -mmacosx-version-min=10.12"
+    ldflags:
+      - -s -w
+
 archives:
   - id: default
+    ids: [smuggle, smuggle-tray]
     formats: [tar.gz]
     format_overrides:
       - goos: windows
@@ -35,7 +53,7 @@ snapshot:
 changelog:
   use: git
   sort: asc
-  format: "{{ .SHA }}: {{ .Message }}"
+  format: "{{ .SHA }}: {{ .Message }} ({{ .Author }})"
   filters:
     exclude:
       - "^docs:"
@@ -59,4 +77,5 @@ homebrew_casks:
         install: |
           if OS.mac?
             system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/smuggle"]
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/smuggle-tray"]
           end
