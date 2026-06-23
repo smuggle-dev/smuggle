@@ -33,9 +33,16 @@ snapshot:
   version_template: "{{ incpatch .Version }}-next"
 
 changelog:
-  use: github-native
+  use: git
+  sort: asc
+  format: "{{ .SHA }}: {{ .Message }}"
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
 
 release:
   github:
-    owner: FragAverage
-    name: devbox
+    owner: smuggle-dev
+    name: smuggle
