@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/session";
+import InstallTabs from "./components/InstallTabs";
 
 export const dynamic = "force-dynamic";
 
@@ -55,16 +56,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section style={{ marginTop: "3rem" }}>
-        <h2 style={{ fontSize: "1.1rem" }}>Get the CLI</h2>
-        <pre className="codeblock">
-          <code>{`brew install devbox-dev/tap/devbox
-
-devbox login        # authenticate this device
-devbox init .       # sync the current folder
-devbox daemon       # watch + auto-sync`}</code>
-        </pre>
-      </section>
+      <InstallTabs />
     </main>
   );
 }

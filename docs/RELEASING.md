@@ -38,8 +38,11 @@ goreleaser build --snapshot --clean # build all targets into ./dist
 # Homebrew
 brew install devbox-dev/tap/devbox
 
-# curl installer (latest)
+# curl installer (latest) — macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.sh | sh
+
+# PowerShell installer (latest) — Windows
+irm https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.ps1 | iex
 
 # Go users
 go install github.com/devbox-dev/devbox/cmd/devbox@latest

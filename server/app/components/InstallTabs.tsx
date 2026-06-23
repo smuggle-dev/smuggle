@@ -1,0 +1,103 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type OS = "unix" | "windows";
+
+const INSTALL: Record<OS, string> = {
+  unix: `# Homebrew (macOS / Linux)
+brew install devbox-dev/tap/devbox
+
+# …or the install script
+curl -fsSL https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.sh | sh`,
+  windows: `# PowerShell
+irm https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.ps1 | iex`,
+};
+
+const USAGE = `devbox login --register   # create an account (shows your recovery key)
+devbox init .             # sync the current folder
+devbox unlock             # on a new device: paste your recovery key once
+devbox service install    # run in the background, auto-start at login`;
+
+export default function InstallTabs() {
+  const [os, setOs] = useState<OS>("unix");
+
+  // Default the tab to the visitor's OS.
+  useEffect(() => {
+    const ua = navigator.userAgent || "";
+    if (/Windows/i.test(ua)) setOs("windows");
+  }, []);
+
+  const tab = (id: OS, label: string) => (
+    <button
+      key={id}
+      onClick={() => setOs(id)}
+      style={{
+        padding: "0.45rem 0.9rem",
+        borderRadius: 8,
+        border: "1px solid var(--border)",
+        background: os === id ? "var(--accent)" : "transparent",
+        color: os === id ? "#04150e" : "var(--text)",
+        fontWeight: 700,
+        fontFamily: "inherit",
+        cursor: "pointer",
+        fontSize: "0.85rem",
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <section style={{ marginTop: "3rem" }}>
+      <h2 style={{ fontSize: "1.1rem" }}>Get the CLI</h2>
+      <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.75rem" }}>
+        {tab("unix", "macOS / Linux")}
+        {tab("windows", "Windows")}
+      </div>
+      <CodeBlock text={INSTALL[os]} />
+      <p className="muted" style={{ margin: "1.25rem 0 0.5rem", fontSize: "0.9rem" }}>
+        Then, on any platform:
+      </p>
+      <CodeBlock text={USAGE} />
+    </section>
+  );
+}
+
+function CodeBlock({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard may be unavailable; ignore */
+    }
+  }
+  return (
+    <div style={{ position: "relative" }}>
+      <button
+        onClick={copy}
+        style={{
+          position: "absolute",
+          top: 8,
+          right: 8,
+          padding: "0.25rem 0.6rem",
+          borderRadius: 6,
+          border: "1px solid var(--border)",
+          background: "var(--panel)",
+          color: "var(--muted)",
+          fontFamily: "inherit",
+          fontSize: "0.75rem",
+          cursor: "pointer",
+        }}
+      >
+        {copied ? "copied" : "copy"}
+      </button>
+      <pre className="codeblock" style={{ margin: 0 }}>
+        <code>{text}</code>
+      </pre>
+    </div>
+  );
+}
