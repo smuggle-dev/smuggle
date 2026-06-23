@@ -2,7 +2,7 @@
 // server) and each workspace's data key. In production these live in the OS
 // keychain so they're encrypted at rest and never written to plaintext config.
 //
-// For tests and headless/CI use, set DEVBOX_KEYSTORE_DIR to use a file backend
+// For tests and headless/CI use, set SMUGGLE_KEYSTORE_DIR to use a file backend
 // (0600 JSON files) instead of the OS keychain, which would otherwise prompt.
 package keystore
 
@@ -16,7 +16,7 @@ import (
 	"github.com/99designs/keyring"
 )
 
-const serviceName = "devbox"
+const serviceName = "smuggle"
 
 // Store is a minimal secret key/value store.
 type Store interface {
@@ -25,10 +25,10 @@ type Store interface {
 	Delete(key string) error
 }
 
-// Open returns the device keystore: a file backend when DEVBOX_KEYSTORE_DIR is
+// Open returns the device keystore: a file backend when SMUGGLE_KEYSTORE_DIR is
 // set, otherwise the OS keychain.
 func Open() (Store, error) {
-	if dir := os.Getenv("DEVBOX_KEYSTORE_DIR"); dir != "" {
+	if dir := os.Getenv("SMUGGLE_KEYSTORE_DIR"); dir != "" {
 		return openFile(dir)
 	}
 	ring, err := keyring.Open(keyring.Config{

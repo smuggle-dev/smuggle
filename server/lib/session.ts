@@ -5,7 +5,7 @@
 import { cookies } from "next/headers";
 import { store } from "./store";
 
-export const SESSION_COOKIE = "devbox_session";
+export const SESSION_COOKIE = "smuggle_session";
 
 // setSession stores the token in an httpOnly cookie (call from a route handler).
 export async function setSession(token: string) {

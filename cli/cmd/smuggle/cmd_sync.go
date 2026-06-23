@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/devbox-dev/devbox/internal/workspace"
+	"github.com/smuggle-dev/smuggle/internal/workspace"
 	"github.com/spf13/cobra"
 )
 

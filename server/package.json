@@ -1,8 +1,8 @@
 {
-  "name": "devbox-server",
+  "name": "smuggle-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Zero-knowledge backend for devbox — stores only encrypted blobs and manifests",
+  "description": "Zero-knowledge backend for smuggle — stores only encrypted blobs and manifests",
   "scripts": {
     "dev": "next dev -p 8787",
     "build": "next build",

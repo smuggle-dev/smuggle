@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/devbox-dev/devbox/internal/config"
-	"github.com/devbox-dev/devbox/internal/core"
+	"github.com/smuggle-dev/smuggle/internal/config"
+	"github.com/smuggle-dev/smuggle/internal/core"
 )
 
 // Hasher computes a content-addressed blob id for a piece of plaintext.

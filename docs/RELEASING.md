@@ -1,13 +1,13 @@
 # Releasing the CLI
 
-The `devbox` CLI is a single static Go binary distributed via GitHub Releases,
+The `smuggle` CLI is a single static Go binary distributed via GitHub Releases,
 Homebrew, a curl installer, and `go install`. Releases are automated with
 [GoReleaser](https://goreleaser.com).
 
 ## One-time setup
 
-1. Create the release repo `github.com/devbox-dev/devbox` and a tap repo
-   `github.com/devbox-dev/homebrew-tap`.
+1. Create the release repo `github.com/smuggle-dev/smuggle` and a tap repo
+   `github.com/smuggle-dev/homebrew-tap`.
 2. Create a GitHub token with `contents:write` on both repos; expose it to CI as
    `GITHUB_TOKEN` (and `HOMEBREW_TAP_GITHUB_TOKEN` if the tap is a separate repo).
 3. (Recommended) Get an Apple **Developer ID** and add codesigning +
@@ -36,17 +36,17 @@ goreleaser build --snapshot --clean # build all targets into ./dist
 
 ```bash
 # Homebrew
-brew install devbox-dev/tap/devbox
+brew install smuggle-dev/tap/smuggle
 
 # curl installer (latest) — macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.sh | sh
 
 # PowerShell installer (latest) — Windows
-irm https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.ps1 | iex
 
 # Go users
-go install github.com/devbox-dev/devbox/cmd/devbox@latest
+go install github.com/smuggle-dev/smuggle/cmd/smuggle@latest
 ```
 
-An `npm i -g devbox` wrapper (postinstall fetches the matching binary) is a
+An `npm i -g smuggle` wrapper (postinstall fetches the matching binary) is a
 planned addition since the target audience already has npm.

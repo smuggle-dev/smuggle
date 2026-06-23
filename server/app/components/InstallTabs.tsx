@@ -6,18 +6,18 @@ type OS = "unix" | "windows";
 
 const INSTALL: Record<OS, string> = {
   unix: `# Homebrew (macOS / Linux)
-brew install devbox-dev/tap/devbox
+brew install smuggle-dev/tap/smuggle
 
 # …or the install script
-curl -fsSL https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.sh | sh`,
+curl -fsSL https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.sh | sh`,
   windows: `# PowerShell
-irm https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.ps1 | iex`,
+irm https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.ps1 | iex`,
 };
 
-const USAGE = `devbox login --register   # create an account (shows your recovery key)
-devbox init .             # sync the current folder
-devbox unlock             # on a new device: paste your recovery key once
-devbox service install    # run in the background, auto-start at login`;
+const USAGE = `smuggle login --register   # create an account (shows your recovery key)
+smuggle init .             # sync the current folder
+smuggle unlock             # on a new device: paste your recovery key once
+smuggle service install    # run in the background, auto-start at login`;
 
 export default function InstallTabs() {
   const [os, setOs] = useState<OS>("unix");

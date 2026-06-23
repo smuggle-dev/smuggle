@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const bin = "/usr/local/bin/devbox"
+const bin = "/usr/local/bin/smuggle"
 
 func TestLaunchdPlistRender(t *testing.T) {
 	p := fmt.Sprintf(plistTemplate, macLabel, bin, "/log", "/log")

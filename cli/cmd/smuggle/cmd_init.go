@@ -6,13 +6,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/devbox-dev/devbox/internal/api"
-	"github.com/devbox-dev/devbox/internal/config"
-	"github.com/devbox-dev/devbox/internal/crypto"
-	"github.com/devbox-dev/devbox/internal/index"
-	"github.com/devbox-dev/devbox/internal/keystore"
-	"github.com/devbox-dev/devbox/internal/registry"
-	"github.com/devbox-dev/devbox/internal/workspace"
+	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/config"
+	"github.com/smuggle-dev/smuggle/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/index"
+	"github.com/smuggle-dev/smuggle/internal/keystore"
+	"github.com/smuggle-dev/smuggle/internal/registry"
+	"github.com/smuggle-dev/smuggle/internal/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -99,8 +99,8 @@ func initCmd() *cobra.Command {
 				return err
 			}
 			fmt.Printf("Initialized workspace %s in %s (uploaded %d file(s))\n", wsID, dir, res.Uploaded)
-			fmt.Println("On another machine: `devbox login` (same account), then")
-			fmt.Printf("  devbox clone %s <dir> --remote %s\n", wsID, remote)
+			fmt.Println("On another machine: `smuggle login` (same account), then")
+			fmt.Printf("  smuggle clone %s <dir> --remote %s\n", wsID, remote)
 			return nil
 		},
 	}

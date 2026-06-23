@@ -1,13 +1,13 @@
 # Architecture
 
-devbox keeps a folder mirrored across a user's machines, continuously and
+smuggle keeps a folder mirrored across a user's machines, continuously and
 automatically, with everything end-to-end encrypted. The server is a
 **zero-knowledge** rendezvous point: it stores ciphertext and assigns version
 numbers, and nothing else.
 
 ```
 ┌── Machine A ──────────┐         ┌── Backend (Next.js) ────────┐         ┌── Machine B ──────────┐
-│ devbox CLI / daemon   │         │  /api/workspaces            │         │ devbox CLI / daemon   │
+│ smuggle CLI / daemon   │         │  /api/workspaces            │         │ smuggle CLI / daemon   │
 │  fsnotify → scan      │  HTTPS  │  - meta (salt, token)       │  HTTPS  │  poll → pull          │
 │  hash → encrypt → PUT │ ──────► │  - encrypted blobs          │ ◄────── │  decrypt → write disk │
 │  encrypt manifest     │         │  - encrypted manifests (vN) │         │                       │
@@ -25,7 +25,7 @@ Deliberately separate, with **two distinct secrets**:
 - **Encryption = your recovery key.** A random per-user **account key** is wrapped
   by a **256-bit recovery key** (Argon2id → wrap key) and stored on the server,
   which can't unwrap it. Each workspace's random **data key** is wrapped by the
-  account key. A new device logs in (password) then runs `devbox unlock` once,
+  account key. A new device logs in (password) then runs `smuggle unlock` once,
   pasting the recovery key to unwrap + cache the account key.
 
 This split means: a database breach exposes only scrypt(password) [useless for
@@ -59,12 +59,12 @@ changes never touch the keys, so they can't break decryption.
 - **Manifest** — a full snapshot: `{version, device, entries[path]→Entry}`. Each
   push is an immutable new version (the basis for future history/rollback).
 - Three manifests drive every sync: **base** (last synced, on disk in
-  `.devboxdata/base.json`), **local** (scanned from disk now), **remote** (latest
+  `.smuggledata/base.json`), **local** (scanned from disk now), **remote** (latest
   from the server, decrypted).
 
 ## Sync loop (`cli/internal/sync`)
 
-1. **Scan** the workspace honouring `.devbox` ignore rules → `local` manifest.
+1. **Scan** the workspace honouring `.smuggle` ignore rules → `local` manifest.
    Unchanged files (same size+mtime as base) reuse their cached blob id.
 2. **Fetch** the latest encrypted manifest, decrypt → `remote` (+ version).
 3. **Reconcile** base/local/remote per path:

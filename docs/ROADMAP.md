@@ -6,11 +6,11 @@ so the deferred work is cheap to add.
 
 ## Shipped (MVP)
 
-- `devbox init / clone / sync / daemon / status`
+- `smuggle init / clone / sync / daemon / status`
 - Argon2id passphrase key + XChaCha20-Poly1305 encryption; encrypted manifest
 - Content-addressed encrypted blobs with dedup
 - Three-way reconcile + conflict copies
-- `.devbox` ignore engine (secrets synced by default; `local_only` paths)
+- `.smuggle` ignore engine (secrets synced by default; `local_only` paths)
 - Zero-knowledge Next.js backend with a filesystem storage adapter
 - Unit + in-process integration tests + a full e2e script
 
@@ -33,14 +33,14 @@ so the deferred work is cheap to add.
 
 ### Version history
 *Seam: every manifest push is already retained as an immutable version.*
-- `devbox log` / `devbox restore <version> [path]` and a browse/rollback UI.
+- `smuggle log` / `smuggle restore <version> [path]` and a browse/rollback UI.
 
 ### Background agent — shipped
-- ✅ Workspace registry + `devbox daemon --all` multi-workspace agent.
-- ✅ `devbox service install/uninstall/status` — launchd (macOS, verified),
+- ✅ Workspace registry + `smuggle daemon --all` multi-workspace agent.
+- ✅ `smuggle service install/uninstall/status` — launchd (macOS, verified),
   systemd user unit (Linux), Task Scheduler logon task (Windows).
 - Follow-ups: **codesign + notarize** the binary (so the launchd agent can read
-  the keychain unattended), a GUI-subsystem `devboxw.exe` for a windowless
+  the keychain unattended), a GUI-subsystem `smugglew.exe` for a windowless
   Windows task, and Scoop/winget publishing for Windows installs.
 
 ### Performance & robustness

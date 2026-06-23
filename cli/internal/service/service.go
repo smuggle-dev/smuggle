@@ -1,5 +1,5 @@
-// Package service installs the devbox background agent as a per-user OS service
-// that starts at login and restarts on crash. It runs `devbox daemon --all`.
+// Package service installs the smuggle background agent as a per-user OS service
+// that starts at login and restarts on crash. It runs `smuggle daemon --all`.
 //
 //   - macOS:   launchd LaunchAgent  (~/Library/LaunchAgents)
 //   - Linux:   systemd user unit    (~/.config/systemd/user)
@@ -19,12 +19,12 @@ import (
 )
 
 const (
-	macLabel  = "dev.devbox.agent"
-	linuxUnit = "devbox-agent.service"
-	winTask   = "devbox-agent"
+	macLabel  = "dev.smuggle.agent"
+	linuxUnit = "smuggle-agent.service"
+	winTask   = "smuggle-agent"
 )
 
-// selfPath is the absolute path of the running devbox binary, used in the unit.
+// selfPath is the absolute path of the running smuggle binary, used in the unit.
 func selfPath() (string, error) {
 	p, err := os.Executable()
 	if err != nil {

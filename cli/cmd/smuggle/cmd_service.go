@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/devbox-dev/devbox/internal/service"
+	"github.com/smuggle-dev/smuggle/internal/service"
 	"github.com/spf13/cobra"
 )
 
@@ -11,7 +11,7 @@ func serviceCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "service",
 		Short: "Manage the background sync agent (starts at login)",
-		Long: "Install devbox as a per-user background service that watches all your\n" +
+		Long: "Install smuggle as a per-user background service that watches all your\n" +
 			"workspaces and starts automatically at login (launchd on macOS, systemd\n" +
 			"user unit on Linux, Task Scheduler on Windows).",
 	}
@@ -25,7 +25,7 @@ func serviceCmd() *cobra.Command {
 				}
 				fmt.Println("Background agent installed and started. It watches all")
 				fmt.Println("registered workspaces and will start automatically at login.")
-				fmt.Println("Check it with: devbox service status")
+				fmt.Println("Check it with: smuggle service status")
 				return nil
 			},
 		},

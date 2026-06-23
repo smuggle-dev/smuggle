@@ -1,5 +1,5 @@
 // Package registry tracks the set of workspace directories on this machine so a
-// single background agent (`devbox daemon --all`) can watch all of them. It is a
+// single background agent (`smuggle daemon --all`) can watch all of them. It is a
 // small JSON file under the user config dir; init/clone add to it.
 package registry
 
@@ -23,7 +23,7 @@ func Path() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(cfg, "devbox")
+	dir := filepath.Join(cfg, "smuggle")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { currentUser } from "@/lib/session";
 
 export const metadata = {
-  title: "devbox — Dropbox for devs",
+  title: "smuggle — Dropbox for devs",
   description: "Continuous, end-to-end-encrypted folder sync for developers",
 };
 
@@ -14,7 +14,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <nav className="nav">
           <Link href="/" className="brand">
-            devbox<span className="dot">.</span>
+            smuggle<span className="dot">.</span>
           </Link>
           <div className="nav-links">
             {user ? (

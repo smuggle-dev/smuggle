@@ -1,4 +1,4 @@
-// Package index manages a workspace's local state directory (.devboxdata):
+// Package index manages a workspace's local state directory (.smuggledata):
 //
 //   - state.json — machine state: the public KDF salt, this device's id, and
 //     the auth token. (The encryption key is never persisted; it is derived
@@ -18,8 +18,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/devbox-dev/devbox/internal/config"
-	"github.com/devbox-dev/devbox/internal/core"
+	"github.com/smuggle-dev/smuggle/internal/config"
+	"github.com/smuggle-dev/smuggle/internal/core"
 )
 
 // State is the machine-local, per-workspace state. Secrets live in the OS
@@ -30,13 +30,13 @@ type State struct {
 	Device      string `json:"device"`
 }
 
-// Store provides access to a workspace's .devboxdata directory.
+// Store provides access to a workspace's .smuggledata directory.
 type Store struct {
 	root string // workspace root
-	dir  string // .devboxdata path
+	dir  string // .smuggledata path
 }
 
-// Open returns a Store for the given workspace root, creating .devboxdata if
+// Open returns a Store for the given workspace root, creating .smuggledata if
 // necessary.
 func Open(workspaceRoot string) (*Store, error) {
 	dir := filepath.Join(workspaceRoot, config.StateDir)

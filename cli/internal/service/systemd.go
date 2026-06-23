@@ -15,7 +15,7 @@ func linuxUnitPath() (string, error) {
 }
 
 const unitTemplate = `[Unit]
-Description=devbox sync agent
+Description=smuggle sync agent
 After=network-online.target
 Wants=network-online.target
 

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 // POST /api/auth/prelogin { email } -> { recovery_salt_b64 }
 // Returns the recovery salt the client needs to derive its recovery keys before
-// authenticating (used by `devbox recover`). Unknown emails get a deterministic
+// authenticating (used by `smuggle recover`). Unknown emails get a deterministic
 // pseudo-salt so the response doesn't reveal whether the account exists.
 export async function POST(req: Request) {
   let body: { email?: string };
@@ -20,6 +20,6 @@ export async function POST(req: Request) {
   const user = await store().getUserByEmail(email);
   if (user) return Response.json({ recovery_salt_b64: user.recoverySaltB64 });
   return Response.json({
-    recovery_salt_b64: crypto.createHash("sha256").update(`devbox-prelogin:${email}`).digest().subarray(0, 16).toString("base64"),
+    recovery_salt_b64: crypto.createHash("sha256").update(`smuggle-prelogin:${email}`).digest().subarray(0, 16).toString("base64"),
   });
 }

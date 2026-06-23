@@ -8,9 +8,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/devbox-dev/devbox/internal/agent"
-	"github.com/devbox-dev/devbox/internal/daemon"
-	"github.com/devbox-dev/devbox/internal/workspace"
+	"github.com/smuggle-dev/smuggle/internal/agent"
+	"github.com/smuggle-dev/smuggle/internal/daemon"
+	"github.com/smuggle-dev/smuggle/internal/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -28,7 +28,7 @@ func daemonCmd() *cobra.Command {
 			logf := func(f string, a ...any) { fmt.Printf(f+"\n", a...) }
 
 			if all {
-				fmt.Println("devbox agent watching all registered workspaces (Ctrl-C to stop)")
+				fmt.Println("smuggle agent watching all registered workspaces (Ctrl-C to stop)")
 				err := agent.RunAll(ctx, agent.Options{
 					Poll: time.Duration(pollSeconds) * time.Second,
 					Log:  logf,
@@ -43,7 +43,7 @@ func daemonCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Printf("devbox daemon watching %s (Ctrl-C to stop)\n", ws.Dir)
+			fmt.Printf("smuggle daemon watching %s (Ctrl-C to stop)\n", ws.Dir)
 			err = daemon.Run(ctx, ws.Engine, ws.Matcher, daemon.Options{
 				Debounce: time.Duration(ws.Cfg.DebounceMsOrDefault()) * time.Millisecond,
 				Poll:     time.Duration(pollSeconds) * time.Second,

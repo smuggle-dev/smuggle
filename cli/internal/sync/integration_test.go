@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/devbox-dev/devbox/internal/api"
-	"github.com/devbox-dev/devbox/internal/config"
-	"github.com/devbox-dev/devbox/internal/crypto"
-	"github.com/devbox-dev/devbox/internal/index"
+	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/config"
+	"github.com/smuggle-dev/smuggle/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/index"
 )
 
 // memServer is an in-process implementation of the backend protocol with

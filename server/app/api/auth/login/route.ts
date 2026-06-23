@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // POST /api/auth/login { email, password } -> { access_token }
 // Normal password authentication (the password is not an encryption key in this
 // model, so verifying it server-side is fine). Decryption is unlocked separately
-// with the recovery key (see /api/account + `devbox unlock`).
+// with the recovery key (see /api/account + `smuggle unlock`).
 export async function POST(req: Request) {
   let b: { email?: string; password?: string };
   try {

@@ -64,8 +64,8 @@ export async function deriveRecovery(recoveryKey: string, salt: Uint8Array) {
   const norm = recoveryKey.toUpperCase().replace(/-/g, "").replace(/\s/g, "").replace(/^DVBX/, "");
   const master = await argon2Master(norm, salt);
   return {
-    authKey: await hkdf(master, "devbox-rcv-auth-v1"),
-    wrapKey: await hkdf(master, "devbox-rcv-wrap-v1"),
+    authKey: await hkdf(master, "smuggle-rcv-auth-v1"),
+    wrapKey: await hkdf(master, "smuggle-rcv-wrap-v1"),
   };
 }
 

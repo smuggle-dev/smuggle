@@ -1,4 +1,4 @@
-// Command devbox is the CLI and sync daemon for devbox — a "Dropbox for devs":
+// Command smuggle is the CLI and sync daemon for smuggle — a "Dropbox for devs":
 // continuous, automatic, end-to-end-encrypted folder sync. Unlike git there are
 // no repos or commits, and secret files like .env are synced (encrypted).
 //
@@ -30,7 +30,7 @@ func main() {
 
 func rootCmd() *cobra.Command {
 	root := &cobra.Command{
-		Use:           "devbox",
+		Use:           "smuggle",
 		Short:         "Dropbox for devs — continuous, end-to-end-encrypted folder sync",
 		Version:       version,
 		SilenceUsage:  true,
@@ -45,10 +45,10 @@ func rootCmd() *cobra.Command {
 }
 
 func defaultRemote() string {
-	if r := os.Getenv("DEVBOX_REMOTE"); r != "" {
+	if r := os.Getenv("SMUGGLE_REMOTE"); r != "" {
 		return r
 	}
-	return "https://devbox-navy.vercel.app"
+	return "https://smuggle.dev"
 }
 
 // readLine reads a visible line from stdin, falling back to an env var.

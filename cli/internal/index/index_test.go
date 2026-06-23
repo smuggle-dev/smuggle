@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/devbox-dev/devbox/internal/config"
-	"github.com/devbox-dev/devbox/internal/core"
+	"github.com/smuggle-dev/smuggle/internal/config"
+	"github.com/smuggle-dev/smuggle/internal/core"
 )
 
 // fakeHasher returns the content prefixed, so blob ids are deterministic and

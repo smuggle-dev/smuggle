@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/devbox-dev/devbox/internal/api"
-	"github.com/devbox-dev/devbox/internal/crypto"
-	"github.com/devbox-dev/devbox/internal/keystore"
+	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/keystore"
 	"github.com/spf13/cobra"
 )
 
@@ -16,19 +16,19 @@ func loginCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "Authenticate your account on this device",
-		Long:  "Logs in with email + password. To unlock decryption on a new device, run\n`devbox unlock` once with your recovery key afterwards.",
+		Long:  "Logs in with email + password. To unlock decryption on a new device, run\n`smuggle unlock` once with your recovery key afterwards.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := context.Background()
 			if email == "" {
 				var err error
-				if email, err = readLine("Email: ", "DEVBOX_EMAIL"); err != nil {
+				if email, err = readLine("Email: ", "SMUGGLE_EMAIL"); err != nil {
 					return err
 				}
 			}
 			if register {
 				return doRegister(ctx, remote, email)
 			}
-			password, err := readPassword("Password: ", "DEVBOX_PASSWORD", false)
+			password, err := readPassword("Password: ", "SMUGGLE_PASSWORD", false)
 			if err != nil {
 				return err
 			}
@@ -43,14 +43,14 @@ func loginCmd() *cobra.Command {
 			// Hint to unlock if decryption isn't available yet on this device.
 			if ks, err := keystore.Open(); err == nil {
 				if _, ok, _ := ks.Get(keystore.AccountKeyKey(remote)); !ok {
-					fmt.Println("To unlock your files on this device, run: devbox unlock")
+					fmt.Println("To unlock your files on this device, run: smuggle unlock")
 				}
 			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&remote, "remote", defaultRemote(), "backend base URL")
-	cmd.Flags().StringVar(&email, "email", "", "account email (or DEVBOX_EMAIL)")
+	cmd.Flags().StringVar(&email, "email", "", "account email (or SMUGGLE_EMAIL)")
 	cmd.Flags().BoolVar(&register, "register", false, "create a new account")
 	return cmd
 }
@@ -58,7 +58,7 @@ func loginCmd() *cobra.Command {
 func b64(b []byte) string { return base64Std(b) }
 
 func doRegister(ctx context.Context, remote, email string) error {
-	password, err := readPassword("Choose a password: ", "DEVBOX_PASSWORD", true)
+	password, err := readPassword("Choose a password: ", "SMUGGLE_PASSWORD", true)
 	if err != nil {
 		return err
 	}
@@ -104,8 +104,8 @@ func doRegister(ctx context.Context, remote, email string) error {
 	fmt.Println("\n┌─ RECOVERY KEY (shown once) ─────────────────────────────")
 	fmt.Printf("│  %s\n", recoveryKey)
 	fmt.Println("└─────────────────────────────────────────────────────────")
-	fmt.Println("Save it in your password manager. You'll need it to unlock devbox on")
-	fmt.Println("each new device (devbox unlock), and to reset a forgotten password.")
+	fmt.Println("Save it in your password manager. You'll need it to unlock smuggle on")
+	fmt.Println("each new device (smuggle unlock), and to reset a forgotten password.")
 	return nil
 }
 

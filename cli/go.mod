@@ -1,4 +1,4 @@
-module github.com/devbox-dev/devbox
+module github.com/smuggle-dev/smuggle
 
 go 1.26.4
 

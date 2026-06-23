@@ -3,7 +3,7 @@ package sync
 import (
 	"encoding/json"
 
-	"github.com/devbox-dev/devbox/internal/core"
+	"github.com/smuggle-dev/smuggle/internal/core"
 )
 
 // plan captures the disk-side actions a sync cycle must perform.

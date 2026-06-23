@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/devbox-dev/devbox/internal/daemon"
-	"github.com/devbox-dev/devbox/internal/registry"
-	"github.com/devbox-dev/devbox/internal/workspace"
+	"github.com/smuggle-dev/smuggle/internal/daemon"
+	"github.com/smuggle-dev/smuggle/internal/registry"
+	"github.com/smuggle-dev/smuggle/internal/workspace"
 )
 
 // Logf is a simple logging callback.

@@ -1,9 +1,9 @@
-// Package config handles the .devbox workspace config file and the ignore
+// Package config handles the .smuggle workspace config file and the ignore
 // engine that decides which files are part of a workspace.
 //
 // Unlike git, the defaults do NOT ignore .env or other secret files — those are
 // synced (encrypted) on purpose. The defaults only skip noise that should never
-// travel (VCS internals, dependency/build output, logs) and devbox's own state.
+// travel (VCS internals, dependency/build output, logs) and smuggle's own state.
 package config
 
 import (
@@ -16,11 +16,11 @@ import (
 )
 
 // ConfigName is the per-workspace config file (a single TOML file at the root).
-const ConfigName = ".devbox"
+const ConfigName = ".smuggle"
 
 // StateDir is the per-workspace directory holding local-only state (the index
 // DB, device token). It is never synced.
-const StateDir = ".devboxdata"
+const StateDir = ".smuggledata"
 
 // DefaultIgnores are applied to every workspace, ahead of user patterns.
 // Note the deliberate absence of .env — secrets are synced encrypted.
@@ -34,7 +34,7 @@ var DefaultIgnores = []string{
 	StateDir + "/",
 }
 
-// Config is the parsed .devbox file.
+// Config is the parsed .smuggle file.
 type Config struct {
 	WorkspaceID string     `toml:"workspace_id"`
 	Remote      string     `toml:"remote"`
@@ -56,7 +56,7 @@ func (c *Config) DebounceMsOrDefault() int {
 	return c.Sync.DebounceMs
 }
 
-// Load reads and parses the .devbox file at the root of the given workspace dir.
+// Load reads and parses the .smuggle file at the root of the given workspace dir.
 func Load(workspaceDir string) (*Config, error) {
 	path := filepath.Join(workspaceDir, ConfigName)
 	var c Config
@@ -66,7 +66,7 @@ func Load(workspaceDir string) (*Config, error) {
 	return &c, nil
 }
 
-// Save writes the config to the .devbox file at the root of workspaceDir.
+// Save writes the config to the .smuggle file at the root of workspaceDir.
 func (c *Config) Save(workspaceDir string) error {
 	path := filepath.Join(workspaceDir, ConfigName)
 	f, err := os.Create(path)

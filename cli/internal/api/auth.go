@@ -11,7 +11,7 @@ import (
 var authHTTP = &http.Client{Timeout: 30 * time.Second}
 
 // Prelogin fetches the recovery salt the client needs to derive recovery keys
-// before authenticating (used by `devbox recover`).
+// before authenticating (used by `smuggle recover`).
 func Prelogin(ctx context.Context, baseURL, email string) (recoverySaltB64 string, err error) {
 	var out struct {
 		RecoverySaltB64 string `json:"recovery_salt_b64"`
@@ -55,7 +55,7 @@ func Login(ctx context.Context, baseURL, email, password string) (token string, 
 }
 
 // GetAccount returns the recovery salt and recovery-wrapped account key for the
-// authenticated user (used by `devbox unlock`).
+// authenticated user (used by `smuggle unlock`).
 func GetAccount(ctx context.Context, baseURL, token string) (recoverySaltB64, wrappedAccountKeyB64 string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/account", nil)
 	if err != nil {

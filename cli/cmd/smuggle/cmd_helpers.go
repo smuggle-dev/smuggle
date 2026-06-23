@@ -4,7 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"github.com/devbox-dev/devbox/internal/keystore"
+	"github.com/smuggle-dev/smuggle/internal/keystore"
 )
 
 func base64Std(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
@@ -47,7 +47,7 @@ func loadToken(remote string) (string, error) {
 		return "", err
 	}
 	if !ok {
-		return "", fmt.Errorf("not logged in to %s: run `devbox login --remote %s`", remote, remote)
+		return "", fmt.Errorf("not logged in to %s: run `smuggle login --remote %s`", remote, remote)
 	}
 	return token, nil
 }
@@ -63,7 +63,7 @@ func loadAccountKey(remote string) ([]byte, error) {
 		return nil, err
 	}
 	if !ok {
-		return nil, fmt.Errorf("locked on this device: run `devbox unlock`")
+		return nil, fmt.Errorf("locked on this device: run `smuggle unlock`")
 	}
 	return base64.StdEncoding.DecodeString(akB64)
 }

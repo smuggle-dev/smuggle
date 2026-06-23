@@ -79,7 +79,7 @@ export default function AuthForm({ mode }: { mode: "register" | "login" }) {
         <div className="card">
           <h1>Save your recovery key</h1>
           <p className="muted">
-            Shown once. Store it in your password manager — you&apos;ll need it to unlock devbox on
+            Shown once. Store it in your password manager — you&apos;ll need it to unlock smuggle on
             each new device (and to reset a forgotten password). It&apos;s the only thing that can
             decrypt your files; we can&apos;t recover it.
           </p>

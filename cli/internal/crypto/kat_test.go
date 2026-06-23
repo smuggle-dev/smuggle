@@ -12,11 +12,11 @@ import (
 // verifier + wrap key, and a key it wrapped opens here. Run:
 //
 //	(cd server && node scripts/crypto-kat.mjs > /tmp/kat.json)
-//	DEVBOX_KAT_JSON=/tmp/kat.json go test ./internal/crypto -run CrossImplKAT
+//	SMUGGLE_KAT_JSON=/tmp/kat.json go test ./internal/crypto -run CrossImplKAT
 func TestCrossImplKAT(t *testing.T) {
-	path := os.Getenv("DEVBOX_KAT_JSON")
+	path := os.Getenv("SMUGGLE_KAT_JSON")
 	if path == "" {
-		t.Skip("set DEVBOX_KAT_JSON to the output of crypto-kat.mjs")
+		t.Skip("set SMUGGLE_KAT_JSON to the output of crypto-kat.mjs")
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {

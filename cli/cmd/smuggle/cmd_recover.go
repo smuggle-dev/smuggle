@@ -5,8 +5,8 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"github.com/devbox-dev/devbox/internal/api"
-	"github.com/devbox-dev/devbox/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/crypto"
 	"github.com/spf13/cobra"
 )
 
@@ -15,17 +15,17 @@ func recoverCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "recover",
 		Short: "Reset a forgotten password using your recovery key",
-		Long:  "Proves the recovery key, sets a new password, and unlocks this device.\nReads inputs from flags or DEVBOX_EMAIL / DEVBOX_RECOVERY_KEY / DEVBOX_NEW_PASSWORD.",
+		Long:  "Proves the recovery key, sets a new password, and unlocks this device.\nReads inputs from flags or SMUGGLE_EMAIL / SMUGGLE_RECOVERY_KEY / SMUGGLE_NEW_PASSWORD.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := context.Background()
 			var err error
 			if email == "" {
-				if email, err = readLine("Email: ", "DEVBOX_EMAIL"); err != nil {
+				if email, err = readLine("Email: ", "SMUGGLE_EMAIL"); err != nil {
 					return err
 				}
 			}
 			if recoveryKey == "" {
-				if recoveryKey, err = readLine("Recovery key: ", "DEVBOX_RECOVERY_KEY"); err != nil {
+				if recoveryKey, err = readLine("Recovery key: ", "SMUGGLE_RECOVERY_KEY"); err != nil {
 					return err
 				}
 			}
@@ -43,7 +43,7 @@ func recoverCmd() *cobra.Command {
 				return err
 			}
 
-			newPassword, err := readPassword("New password: ", "DEVBOX_NEW_PASSWORD", true)
+			newPassword, err := readPassword("New password: ", "SMUGGLE_NEW_PASSWORD", true)
 			if err != nil {
 				return err
 			}
@@ -80,7 +80,7 @@ func recoverCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&remote, "remote", defaultRemote(), "backend base URL")
-	cmd.Flags().StringVar(&email, "email", "", "account email (or DEVBOX_EMAIL)")
-	cmd.Flags().StringVar(&recoveryKey, "recovery-key", "", "your recovery key (or DEVBOX_RECOVERY_KEY)")
+	cmd.Flags().StringVar(&email, "email", "", "account email (or SMUGGLE_EMAIL)")
+	cmd.Flags().StringVar(&recoveryKey, "recovery-key", "", "your recovery key (or SMUGGLE_RECOVERY_KEY)")
 	return cmd
 }

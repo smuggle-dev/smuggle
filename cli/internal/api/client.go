@@ -1,4 +1,4 @@
-// Package api is the HTTP client for the devbox backend. It only ever moves
+// Package api is the HTTP client for the smuggle backend. It only ever moves
 // ciphertext: the server stores encrypted blobs and encrypted manifests and
 // never sees plaintext or keys. Encryption/decryption happens in the sync
 // layer; this package is a thin transport.

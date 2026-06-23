@@ -14,17 +14,17 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"github.com/devbox-dev/devbox/internal/api"
-	"github.com/devbox-dev/devbox/internal/config"
-	"github.com/devbox-dev/devbox/internal/crypto"
-	"github.com/devbox-dev/devbox/internal/index"
-	"github.com/devbox-dev/devbox/internal/keystore"
-	"github.com/devbox-dev/devbox/internal/sync"
+	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/config"
+	"github.com/smuggle-dev/smuggle/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/index"
+	"github.com/smuggle-dev/smuggle/internal/keystore"
+	"github.com/smuggle-dev/smuggle/internal/sync"
 )
 
 var (
-	ErrNotLoggedIn = fmt.Errorf("not logged in: run `devbox login`")
-	ErrLocked      = fmt.Errorf("locked on this device: run `devbox unlock`")
+	ErrNotLoggedIn = fmt.Errorf("not logged in: run `smuggle login`")
+	ErrLocked      = fmt.Errorf("locked on this device: run `smuggle unlock`")
 )
 
 // Workspace is an opened, ready-to-sync workspace.
@@ -41,7 +41,7 @@ type Workspace struct {
 func Open(dir string) (*Workspace, error) {
 	cfg, err := config.Load(dir)
 	if err != nil {
-		return nil, fmt.Errorf("not a devbox workspace (%s missing?): %w", config.ConfigName, err)
+		return nil, fmt.Errorf("not a smuggle workspace (%s missing?): %w", config.ConfigName, err)
 	}
 	store, err := index.Open(dir)
 	if err != nil {

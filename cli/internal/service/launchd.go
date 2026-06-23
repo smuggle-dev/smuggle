@@ -19,7 +19,7 @@ func macLogPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(h, "Library", "Logs", "devbox", "agent.log"), nil
+	return filepath.Join(h, "Library", "Logs", "smuggle", "agent.log"), nil
 }
 
 const plistTemplate = `<?xml version="1.0" encoding="UTF-8"?>

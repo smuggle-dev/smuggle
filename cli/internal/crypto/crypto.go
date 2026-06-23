@@ -1,4 +1,4 @@
-// Package crypto provides the end-to-end encryption primitives for devbox.
+// Package crypto provides the end-to-end encryption primitives for smuggle.
 //
 // The whole system is zero-knowledge: the server only ever stores ciphertext.
 // All keys are derived on the client from a user passphrase and never leave the

@@ -1,4 +1,4 @@
-// Storage abstraction for the devbox backend.
+// Storage abstraction for the smuggle backend.
 //
 // Zero-knowledge: the server stores ciphertext file blobs, ciphertext manifests,
 // and — for accounts — only values it can't derive the encryption key from:
@@ -245,7 +245,7 @@ let singleton: Store | null = null;
 
 export function store(): Store {
   if (singleton) return singleton;
-  const fsDir = process.env.DEVBOX_DATA_DIR || path.join(process.cwd(), ".data");
+  const fsDir = process.env.SMUGGLE_DATA_DIR || path.join(process.cwd(), ".data");
   const fsStore = new FsStore(fsDir);
 
   let meta: MetaStore = fsStore;

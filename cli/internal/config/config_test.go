@@ -46,8 +46,8 @@ func TestDefaultIgnores(t *testing.T) {
 		".git/HEAD",
 		"dist/bundle.js",
 		"app.log",
-		".devbox",
-		".devboxdata/index.db",
+		".smuggle",
+		".smuggledata/index.db",
 	} {
 		if !m.IsIgnored(p) {
 			t.Errorf("expected %q to be ignored", p)

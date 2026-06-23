@@ -13,7 +13,7 @@ import (
 const taskXMLTemplate = `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>devbox sync agent</Description>
+    <Description>smuggle sync agent</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>
@@ -51,7 +51,7 @@ const taskXMLTemplate = `<?xml version="1.0" encoding="UTF-16"?>
 func winInstall(bin string) error {
 	xml := fmt.Sprintf(taskXMLTemplate, xmlEscape(bin))
 	// schtasks expects the XML file in Unicode (UTF-16LE with BOM).
-	tmp, err := os.CreateTemp("", "devbox-task-*.xml")
+	tmp, err := os.CreateTemp("", "smuggle-task-*.xml")
 	if err != nil {
 		return err
 	}

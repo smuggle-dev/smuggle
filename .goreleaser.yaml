@@ -1,16 +1,16 @@
-# GoReleaser config — builds the devbox CLI for all platforms, publishes a
+# GoReleaser config — builds the smuggle CLI for all platforms, publishes a
 # GitHub Release with checksums, and updates the Homebrew tap.
 # Validate: goreleaser check
 # Dry run:  goreleaser build --snapshot --clean
 version: 2
 
-project_name: devbox
+project_name: smuggle
 
 builds:
-  - id: devbox
+  - id: smuggle
     dir: cli # the Go module lives in cli/
-    main: ./cmd/devbox
-    binary: devbox
+    main: ./cmd/smuggle
+    binary: smuggle
     env:
       - CGO_ENABLED=0 # static binary, pure-Go deps only
     goos: [linux, darwin, windows]
@@ -43,18 +43,18 @@ changelog:
 
 release:
   github:
-    owner: devbox-dev
-    name: devbox
+    owner: smuggle-dev
+    name: smuggle
 
-# Homebrew tap: brew install devbox-dev/tap/devbox
-# Requires a separate github.com/devbox-dev/homebrew-tap repo and a token with
+# Homebrew tap: brew install smuggle-dev/tap/smuggle
+# Requires a separate github.com/smuggle-dev/homebrew-tap repo and a token with
 # write access (GoReleaser uses HOMEBREW_TAP_GITHUB_TOKEN / GITHUB_TOKEN).
 homebrew_casks:
-  - name: devbox
+  - name: smuggle
     repository:
-      owner: devbox-dev
+      owner: smuggle-dev
       name: homebrew-tap
-    homepage: "https://github.com/devbox-dev/devbox"
+    homepage: "https://github.com/smuggle-dev/smuggle"
     description: "Dropbox for devs — continuous, end-to-end-encrypted folder sync"
     # Unsigned binary: strip the quarantine xattr so Gatekeeper doesn't block it.
     # (Replace with real codesigning + notarization once you have a Developer ID.)
@@ -62,5 +62,5 @@ homebrew_casks:
       post:
         install: |
           if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/devbox"]
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/smuggle"]
           end

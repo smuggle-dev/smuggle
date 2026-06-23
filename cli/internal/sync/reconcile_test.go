@@ -4,7 +4,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/devbox-dev/devbox/internal/core"
+	"github.com/smuggle-dev/smuggle/internal/core"
 )
 
 func man(entries ...core.Entry) *core.Manifest {
