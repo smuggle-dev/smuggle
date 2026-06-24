@@ -6,19 +6,23 @@ import (
 
 	"github.com/smuggle-dev/smuggle/internal/api"
 	"github.com/smuggle-dev/smuggle/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/deviceauth"
 	"github.com/smuggle-dev/smuggle/internal/keystore"
 	"github.com/spf13/cobra"
 )
 
 func loginCmd() *cobra.Command {
 	var remote, email string
-	var register bool
+	var register, browser bool
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "Authenticate your account on this device",
-		Long:  "Logs in with email + password. To unlock decryption on a new device, run\n`smuggle unlock` once with your recovery key afterwards.",
+		Long:  "Logs in with email + password, or --browser for the device flow. To unlock\ndecryption on a new device, run `smuggle unlock` with your recovery key after.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := context.Background()
+			if browser {
+				return doBrowserLogin(ctx, remote)
+			}
 			if email == "" {
 				var err error
 				if email, err = readLine("Email: ", "SMUGGLE_EMAIL"); err != nil {
@@ -52,7 +56,27 @@ func loginCmd() *cobra.Command {
 	cmd.Flags().StringVar(&remote, "remote", defaultRemote(), "backend base URL")
 	cmd.Flags().StringVar(&email, "email", "", "account email (or SMUGGLE_EMAIL)")
 	cmd.Flags().BoolVar(&register, "register", false, "create a new account")
+	cmd.Flags().BoolVar(&browser, "browser", false, "log in via your web browser (device flow)")
 	return cmd
+}
+
+// doBrowserLogin authenticates via the browser device flow and caches the token
+// (auth only — decryption still needs `smuggle unlock`).
+func doBrowserLogin(ctx context.Context, remote string) error {
+	token, err := deviceauth.RunDeviceLogin(ctx, remote, true, func(m string) { fmt.Println(m) })
+	if err != nil {
+		return err
+	}
+	if err := saveToken(remote, token); err != nil {
+		return err
+	}
+	fmt.Printf("Logged in to %s\n", remote)
+	if ks, err := keystore.Open(); err == nil {
+		if _, ok, _ := ks.Get(keystore.AccountKeyKey(remote)); !ok {
+			fmt.Println("To unlock your files on this device, run: smuggle unlock")
+		}
+	}
+	return nil
 }
 
 func b64(b []byte) string { return base64Std(b) }

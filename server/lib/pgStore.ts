@@ -3,7 +3,16 @@
 // connection string and any Postgres, which keeps it testable locally).
 
 import { Pool } from "pg";
-import type { MetaStore, NewCredentials, NewUser, User, WorkspaceMeta } from "./store";
+import type {
+  DeviceApproveResult,
+  DeviceAuth,
+  DeviceTokenResult,
+  MetaStore,
+  NewCredentials,
+  NewUser,
+  User,
+  WorkspaceMeta,
+} from "./store";
 import { newToken, newUserId, newWorkspaceId } from "./store";
 
 export class PgStore implements MetaStore {
@@ -84,6 +93,50 @@ export class PgStore implements MetaStore {
   }
   async deleteToken(token: string): Promise<void> {
     await this.q("delete from tokens where token=$1", [token]);
+  }
+
+  async createDeviceAuth(rec: DeviceAuth): Promise<void> {
+    // Throws on a user_code unique violation; the caller retries with a fresh code.
+    await this.q(
+      `insert into device_auth(device_code,user_code,status,user_id,token,created_at,expires_at)
+       values($1,$2,$3,$4,$5,to_timestamp($6/1000.0),to_timestamp($7/1000.0))`,
+      [rec.deviceCode, rec.userCode, rec.status, rec.userId, rec.token, rec.createdAt, rec.expiresAt],
+    );
+  }
+  async approveDeviceAuth(userCode: string, userId: string, token: string): Promise<DeviceApproveResult> {
+    const rows = await this.q<{ device_code: string }>(
+      `update device_auth set status='approved', user_id=$2, token=$3
+       where user_code=$1 and status='pending' and expires_at > now() returning device_code`,
+      [userCode, userId, token],
+    );
+    if (rows[0]) return "approved";
+    const existing = await this.q<{ device_code: string }>("select device_code from device_auth where user_code=$1", [
+      userCode,
+    ]);
+    return existing[0] ? "expired" : "invalid";
+  }
+  async consumeDeviceToken(deviceCode: string): Promise<DeviceTokenResult> {
+    // Atomic: only an approved, unexpired row yields its token, exactly once.
+    const del = await this.q<{ token: string | null }>(
+      "delete from device_auth where device_code=$1 and status='approved' and expires_at > now() returning token",
+      [deviceCode],
+    );
+    if (del[0]?.token) return { token: del[0].token };
+    const rows = await this.q<{ status: string; expired: boolean }>(
+      "select status, (expires_at <= now()) as expired from device_auth where device_code=$1",
+      [deviceCode],
+    );
+    const r = rows[0];
+    if (!r) return { status: "expired" };
+    if (r.expired) {
+      await this.q("delete from device_auth where device_code=$1", [deviceCode]);
+      return { status: "expired" };
+    }
+    if (r.status === "denied") {
+      await this.q("delete from device_auth where device_code=$1", [deviceCode]);
+      return { status: "access_denied" };
+    }
+    return { status: "authorization_pending" };
   }
 
   async createWorkspace(meta: WorkspaceMeta): Promise<string> {
@@ -172,4 +225,14 @@ create table if not exists manifests (
   primary key (workspace_id, version)
 );
 create index if not exists workspaces_owner_idx on workspaces(owner_id);
+create table if not exists device_auth (
+  device_code text primary key,
+  user_code text unique not null,
+  status text not null default 'pending',
+  user_id text references users(id) on delete cascade,
+  token text,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index if not exists device_auth_user_code_idx on device_auth(user_code);
 `;
