@@ -44,6 +44,18 @@ func loginCmd() *cobra.Command {
 				return err
 			}
 			fmt.Printf("Logged in to %s\n", remote)
+			// Check if username is set; if not, prompt.
+			if me, pubKey, err := api.GetMe(ctx, remote, token); err == nil && me == "" {
+				fmt.Println("Your account has no username yet.")
+				username, _ := readLine("Choose a username (3-30 chars, lowercase): ", "SMUGGLE_USERNAME")
+				if username != "" {
+					if err := api.UpdateProfile(ctx, remote, token, username, pubKey); err != nil {
+						fmt.Println("Warning: could not set username:", err)
+					} else {
+						fmt.Println("Username set to:", username)
+					}
+				}
+			}
 			// Hint to unlock if decryption isn't available yet on this device.
 			if ks, err := keystore.Open(); err == nil {
 				if _, ok, _ := ks.Get(keystore.AccountKeyKey(remote)); !ok {
@@ -71,6 +83,18 @@ func doBrowserLogin(ctx context.Context, remote string) error {
 		return err
 	}
 	fmt.Printf("Logged in to %s\n", remote)
+	// Check if username is set; if not, prompt.
+	if me, pubKey, err := api.GetMe(ctx, remote, token); err == nil && me == "" {
+		fmt.Println("Your account has no username yet.")
+		username, _ := readLine("Choose a username (3-30 chars, lowercase): ", "SMUGGLE_USERNAME")
+		if username != "" {
+			if err := api.UpdateProfile(ctx, remote, token, username, pubKey); err != nil {
+				fmt.Println("Warning: could not set username:", err)
+			} else {
+				fmt.Println("Username set to:", username)
+			}
+		}
+	}
 	if ks, err := keystore.Open(); err == nil {
 		if _, ok, _ := ks.Get(keystore.AccountKeyKey(remote)); !ok {
 			fmt.Println("To unlock your files on this device, run: smuggle unlock")

@@ -88,6 +88,9 @@ export class PgStore implements MetaStore {
   async updateCredentials(userId: string, c: NewCredentials): Promise<void> {
     await this.q("update users set pw_salt=$2, pw_hash=$3 where id=$1", [userId, c.pwSalt, c.pwHash]);
   }
+  async setUsername(userId: string, username: string): Promise<void> {
+    await this.q("update users set username=$2 where id=$1", [userId, username]);
+  }
   async setPublicKey(userId: string, publicKeyB64: string): Promise<void> {
     await this.q("update users set public_key_b64=$2 where id=$1", [userId, publicKeyB64]);
   }

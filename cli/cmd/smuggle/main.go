@@ -41,6 +41,7 @@ func rootCmd() *cobra.Command {
 		initCmd(), cloneCmd(), syncCmd(), daemonCmd(), statusCmd(),
 		serviceCmd(),
 		inviteCmd(), revokeCmd(), membersCmd(),
+		setUsernameCmd(),
 	)
 	return root
 }

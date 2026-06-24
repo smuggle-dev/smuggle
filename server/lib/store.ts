@@ -75,6 +75,7 @@ export interface MetaStore {
   getUserById(id: string): Promise<User | null>;
   getUserByUsername(username: string): Promise<User | null>;
   updateCredentials(userId: string, c: NewCredentials): Promise<void>;
+  setUsername(userId: string, username: string): Promise<void>;
   setPublicKey(userId: string, publicKeyB64: string): Promise<void>;
 
   createToken(userId: string): Promise<string>;
@@ -185,6 +186,26 @@ export class FsStore implements Store {
     user.pwHash = c.pwHash;
     await this.writeJSON(this.p("users", `${userId}.json`), user);
   }
+  async setUsername(userId: string, username: string): Promise<void> {
+    const user = await this.getUserById(userId);
+    if (!user) throw new Error("no such user");
+    const newIndexFile = this.p("users", `username-${b64url(username)}.json`);
+    // Check for collision before writing.
+    const existing = await this.readJSON<{ id: string }>(newIndexFile);
+    if (existing && existing.id !== userId) {
+      const err = new Error("username already taken") as Error & { code: string };
+      err.code = "EEXIST";
+      throw err;
+    }
+    // Write the new username index first, then remove the old one if it changed.
+    await this.writeJSON(newIndexFile, { id: userId });
+    if (user.username && user.username !== username) {
+      await fs.rm(this.p("users", `username-${b64url(user.username)}.json`), { force: true });
+    }
+    user.username = username;
+    await this.writeJSON(this.p("users", `${userId}.json`), user);
+  }
+
   async setPublicKey(userId: string, publicKeyB64: string): Promise<void> {
     const user = await this.getUserById(userId);
     if (!user) throw new Error("no such user");
@@ -382,6 +403,7 @@ export class CompositeStore implements Store {
   getUserById: MetaStore["getUserById"] = (...a) => this.meta.getUserById(...a);
   getUserByUsername: MetaStore["getUserByUsername"] = (...a) => this.meta.getUserByUsername(...a);
   updateCredentials: MetaStore["updateCredentials"] = (...a) => this.meta.updateCredentials(...a);
+  setUsername: MetaStore["setUsername"] = (...a) => this.meta.setUsername(...a);
   setPublicKey: MetaStore["setPublicKey"] = (...a) => this.meta.setPublicKey(...a);
   createToken: MetaStore["createToken"] = (...a) => this.meta.createToken(...a);
   userIdForToken: MetaStore["userIdForToken"] = (...a) => this.meta.userIdForToken(...a);

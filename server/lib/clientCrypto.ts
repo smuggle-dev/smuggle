@@ -12,6 +12,7 @@
 "use client";
 
 import { argon2id } from "hash-wasm";
+import { x25519 } from "@noble/curves/ed25519";
 
 const KEY_LEN = 32;
 const subtle = () => globalThis.crypto.subtle;
@@ -85,6 +86,34 @@ export async function open(key: Uint8Array, blob: Uint8Array): Promise<Uint8Arra
   const ct = blob.subarray(12);
   const pt = await subtle().decrypt({ name: "AES-GCM", iv: buf(nonce) }, k, buf(ct));
   return new Uint8Array(pt);
+}
+
+// x25519KeypairFromAccountKey mirrors the Go CLI: HKDF(accountKey, "smuggle-x25519-v1")
+// as the private scalar, then derive the public key.
+export async function x25519KeypairFromAccountKey(
+  accountKey: Uint8Array,
+): Promise<{ pubKey: Uint8Array; privKey: Uint8Array }> {
+  const privKey = await hkdf(accountKey, "smuggle-x25519-v1");
+  const pubKey = x25519.getPublicKey(privKey);
+  return { pubKey, privKey };
+}
+
+// sealForRecipient encrypts plaintext for a recipient's X25519 public key (ECIES).
+// Output: ephemeralPub(32) || AES-256-GCM-sealed(plaintext).
+// Matches the Go crypto.SealForRecipient.
+export async function sealForRecipient(
+  recipientPubKey: Uint8Array,
+  plaintext: Uint8Array,
+): Promise<Uint8Array> {
+  const ephPrivKey = randomBytes(32);
+  const ephPubKey = x25519.getPublicKey(ephPrivKey);
+  const shared = x25519.getSharedSecret(ephPrivKey, recipientPubKey);
+  const wrapKey = await hkdf(shared, "smuggle-invite-v1");
+  const sealed = await seal(wrapKey, plaintext);
+  const out = new Uint8Array(ephPubKey.length + sealed.length);
+  out.set(ephPubKey);
+  out.set(sealed, ephPubKey.length);
+  return out;
 }
 
 // Recovery key generation, mirroring the Go format (DVBX-XXXX-... Crockford b32).

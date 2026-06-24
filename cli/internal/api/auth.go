@@ -196,6 +196,58 @@ func ResolveSlug(ctx context.Context, baseURL, token, ownerUsername, name string
 	return out.WorkspaceID, nil
 }
 
+// GetMe returns the authenticated user's username and public key.
+func GetMe(ctx context.Context, baseURL, token string) (username, publicKeyB64 string, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/me", nil)
+	if err != nil {
+		return "", "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := authHTTP.Do(req)
+	if err != nil {
+		return "", "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", "", httpErr("get me", resp)
+	}
+	var out struct {
+		Username     string `json:"username"`
+		PublicKeyB64 string `json:"public_key_b64"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", "", err
+	}
+	return out.Username, out.PublicKeyB64, nil
+}
+
+// UpdateProfile updates the authenticated user's username and/or public key.
+func UpdateProfile(ctx context.Context, baseURL, token string, username, publicKeyB64 string) error {
+	body := map[string]string{}
+	if username != "" {
+		body["username"] = username
+	}
+	if publicKeyB64 != "" {
+		body["public_key_b64"] = publicKeyB64
+	}
+	data, _ := json.Marshal(body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, baseURL+"/api/me", bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := authHTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return httpErr("update profile", resp)
+	}
+	return nil
+}
+
 func postJSON(ctx context.Context, url string, in, out any) error {
 	body, _ := json.Marshal(in)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/session";
 import { store } from "@/lib/store";
 import LogoutButton from "../components/LogoutButton";
+import WorkspaceList from "../components/WorkspaceList";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,19 @@ export default async function Dashboard() {
   const user = await currentUser();
   if (!user) redirect("/login");
 
-  const workspaces = await store().listWorkspacesByOwner(user.id);
+  const workspaceRefs = await store().listWorkspacesByOwner(user.id);
+
+  // Fetch names for each workspace to display slugs.
+  const workspaces = (
+    await Promise.all(
+      workspaceRefs.map(async (w) => {
+        const meta = await store().getMeta(w.id);
+        return meta ? { id: w.id, name: meta.name } : null;
+      })
+    )
+  ).filter((w): w is { id: string; name: string } => w !== null);
+
+  const username = user.username || user.email.split("@")[0];
 
   return (
     <main className="container">
@@ -23,34 +36,17 @@ export default async function Dashboard() {
         <LogoutButton />
       </div>
 
-      {workspaces.length === 0 ? (
-        <div className="feature" style={{ marginTop: "1.5rem" }}>
-          <h3>No workspaces yet</h3>
-          <p>
-            Create one from the CLI: log in, then <code>smuggle init &lt;folder&gt;</code>. It’ll show
-            up here.
-          </p>
-        </div>
-      ) : (
-        <ul className="ws-list">
-          {workspaces.map((w) => (
-            <li key={w.id} className="ws-item">
-              <code>{w.id}</code>
-              <span className="pill">owner: you</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <WorkspaceList workspaces={workspaces} username={username} />
 
       <section style={{ marginTop: "2.5rem" }}>
         <h2 style={{ fontSize: "1.05rem" }}>Add this account on another machine</h2>
         <pre className="codeblock">
           <code>{`smuggle login                 # same account
-smuggle clone <workspace-id> <dir>
-# paste your recovery key once, then it's cached`}</code>
+smuggle clone ${username}/<name> <dir>
+# paste your recovery key once, then it’s cached`}</code>
         </pre>
         <p className="muted" style={{ fontSize: "0.85rem" }}>
-          Your recovery key was shown once at <code>smuggle init</code>. It’s the only thing that can
+          Your recovery key was shown once at <code>smuggle init</code>. It&apos;s the only thing that can
           decrypt a workspace on a new device — keep it in your password manager.
         </p>
       </section>

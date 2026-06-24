@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { store } from "./store";
+import { currentUserId } from "@/lib/session";
 
 // --- password hashing (scrypt; no external deps) ---------------------------
 
@@ -23,10 +24,12 @@ function bearer(req: Request): string {
 }
 
 // requireUser resolves the access token to a user id, or null if unauthenticated.
+// Falls back to the session cookie when no Bearer token is present (web UI).
 export async function requireUser(req: Request): Promise<string | null> {
-  const token = bearer(req);
-  if (!token) return null;
-  return store().userIdForToken(token);
+  const h = req.headers.get("authorization") || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+  if (token) return store().userIdForToken(token);
+  return currentUserId(); // web UI: httpOnly session cookie
 }
 
 // requireWorkspaceAccess returns the user id iff the caller is authenticated and

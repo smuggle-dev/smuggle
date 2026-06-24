@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { b64encode, deriveRecovery, generateRecoveryKey, randomBytes, seal } from "@/lib/clientCrypto";
+import { b64encode, deriveRecovery, generateRecoveryKey, randomBytes, seal, x25519KeypairFromAccountKey } from "@/lib/clientCrypto";
 
 // Only follow a same-origin relative path (guards against open redirects).
 function safeNext(next?: string): string {
@@ -12,6 +12,7 @@ function safeNext(next?: string): string {
 
 export default function AuthForm({ mode, next }: { mode: "register" | "login"; next?: string }) {
   const router = useRouter();
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -25,6 +26,7 @@ export default function AuthForm({ mode, next }: { mode: "register" | "login"; n
     e.preventDefault();
     setError("");
     if (isRegister) {
+      if (!username || username.length < 3) return setError("Username required (3-30 chars).");
       if (password.length < 8) return setError("Password must be at least 8 characters.");
       if (password !== confirm) return setError("Passwords do not match.");
     }
@@ -47,16 +49,19 @@ export default function AuthForm({ mode, next }: { mode: "register" | "login"; n
     const recoverySalt = randomBytes(16);
     const rcv = await deriveRecovery(rk, recoverySalt);
     const wrappedAccount = await seal(rcv.wrapKey, accountKey);
+    const { pubKey } = await x25519KeypairFromAccountKey(accountKey);
 
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         email,
+        username,
         password,
         recovery_salt_b64: b64encode(recoverySalt),
         recovery_verifier: b64encode(rcv.authKey),
         wrapped_account_key_b64: b64encode(wrappedAccount),
+        public_key_b64: b64encode(pubKey),
       }),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Registration failed.");
@@ -115,6 +120,21 @@ export default function AuthForm({ mode, next }: { mode: "register" | "login"; n
             : "Log in to manage your workspaces."}
         </p>
         <form onSubmit={submit}>
+          {isRegister && (
+            <>
+              <label htmlFor="username">Username</label>
+              <input
+                id="username"
+                type="text"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                placeholder="lowercase, 3-30 chars"
+                pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]"
+                required
+              />
+            </>
+          )}
           <label htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <label htmlFor="password">Password</label>
