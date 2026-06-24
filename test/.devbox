@@ -1,7 +1,0 @@
-workspace_id = "wsp_4b8e482e48a9a8a70b"
-remote = "https://devbox-navy.vercel.app"
-ignore = []
-local_only = []
-
-[sync]
-  debounce_ms = 500
