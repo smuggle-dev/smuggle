@@ -32,6 +32,17 @@ build-tray:
 	CGO_ENABLED=1 go build -C cli -ldflags "-s -w" -o "$(BIN)/smuggle-tray" ./cmd/smuggle-tray
 	@echo "built $(BIN)/smuggle-tray"
 
+## tray-windows: cross-compile the Windows tray (.exe, no console window)
+.PHONY: tray-windows
+tray-windows:
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -C cli -ldflags "-s -w -H=windowsgui" -o "$(BIN)/smuggle-tray.exe" ./cmd/smuggle-tray
+	@echo "built $(BIN)/smuggle-tray.exe"
+
+## app: bundle the macOS tray as ./bin/Smuggle.app (Spotlight-launchable)
+.PHONY: app
+app: build-tray
+	bash scripts/macapp.sh "$(BIN)/smuggle-tray" "$(VERSION)" "$(BIN)/Smuggle.app"
+
 ## install: go install both the smuggle CLI and tray to GOPATH/bin
 .PHONY: install
 install: install-cli install-tray

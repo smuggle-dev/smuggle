@@ -6,42 +6,96 @@ version: 2
 
 project_name: smuggle
 
+# The CLI is split per-OS so each archive (macOS/Windows/Linux) can carry a
+# consistent, OS-appropriate set of artifacts.
 builds:
-  - id: smuggle
+  - id: smuggle-darwin
     dir: cli
     main: ./cmd/smuggle
     binary: smuggle
-    env:
-      - CGO_ENABLED=0
-    goos: [linux, darwin, windows]
+    env: [CGO_ENABLED=0]
+    goos: [darwin]
     goarch: [amd64, arm64]
     ldflags:
       - -s -w -X main.version={{ .Version }}
 
+  - id: smuggle-windows
+    dir: cli
+    main: ./cmd/smuggle
+    binary: smuggle
+    env: [CGO_ENABLED=0]
+    goos: [windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: smuggle-linux
+    dir: cli
+    main: ./cmd/smuggle
+    binary: smuggle
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  # macOS tray: needs CGO (Cocoa).
   - id: smuggle-tray
     dir: cli
     main: ./cmd/smuggle-tray
     binary: smuggle-tray
     goos: [darwin]
     goarch: [amd64, arm64]
-    env:
-      - CGO_ENABLED=1
+    env: [CGO_ENABLED=1]
+    ldflags:
+      - -s -w
     overrides:
       - goos: darwin
         goarch: amd64
         env:
           - CGO_ENABLED=1
           - "CC=clang -target x86_64-apple-macos10.12 -mmacosx-version-min=10.12"
+
+  # Windows tray: pure-syscall (CGO off) + GUI subsystem so no console window.
+  - id: smuggle-tray-windows
+    dir: cli
+    main: ./cmd/smuggle-tray
+    binary: smuggle-tray
+    goos: [windows]
+    goarch: [amd64, arm64]
+    env: [CGO_ENABLED=0]
     ldflags:
-      - -s -w
+      - -s -w -H=windowsgui
+
+# Lipo the two darwin tray binaries into one universal binary, then wrap it in
+# a single Smuggle.app (built by the post hook) for the macOS archive.
+universal_binaries:
+  - id: smuggle-tray-universal
+    ids: [smuggle-tray]
+    name_template: smuggle-tray
+    replace: false
+    hooks:
+      post:
+        - cmd: bash scripts/macapp.sh "{{ .Path }}" "{{ .Version }}" "dist/Smuggle.app" "darwin"
 
 archives:
-  - id: default
-    ids: [smuggle, smuggle-tray]
+  # macOS: CLI + tray binary + the universal Smuggle.app (for the cask).
+  - id: macos
+    ids: [smuggle-darwin, smuggle-tray]
     formats: [tar.gz]
-    format_overrides:
-      - goos: windows
-        formats: [zip]
+    files:
+      - src: dist/Smuggle.app
+        dst: Smuggle.app
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+  # Windows: CLI + tray .exe (for scoop).
+  - id: windows
+    ids: [smuggle-windows, smuggle-tray-windows]
+    formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+  # Linux: CLI only.
+  - id: linux
+    ids: [smuggle-linux]
+    formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
 
 checksum:
@@ -65,17 +119,35 @@ release:
     owner: smuggle-dev
     name: smuggle
 
+scoops:
+  - ids: [windows]
+    repository:
+      owner: smuggle-dev
+      name: scoop-bucket
+    directory: bucket
+    homepage: "https://github.com/smuggle-dev/smuggle"
+    description: "Dropbox for devs — continuous, end-to-end-encrypted folder sync"
+    # Installs smuggle.exe + smuggle-tray.exe onto the scoop shims path, and
+    # adds a "Smuggle" Start Menu shortcut for the tray (so it's searchable).
+    shortcuts:
+      - ["smuggle-tray.exe", "Smuggle"]
+
 homebrew_casks:
   - name: smuggle
+    ids: [macos]
     repository:
       owner: smuggle-dev
       name: homebrew-tap
     homepage: "https://github.com/smuggle-dev/smuggle"
     description: "Dropbox for devs — continuous, end-to-end-encrypted folder sync"
+    # goreleaser auto-detects the `smuggle` CLI (binary stanza); add the menu-bar
+    # app explicitly so it installs to /Applications and is Spotlight-launchable.
+    custom_block: |
+      app "Smuggle.app"
     hooks:
       post:
         install: |
           if OS.mac?
             system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/smuggle"]
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/smuggle-tray"]
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/Smuggle.app"]
           end

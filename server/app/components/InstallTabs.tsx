@@ -8,10 +8,18 @@ const INSTALL: Record<OS, string> = {
   unix: `# Homebrew (macOS / Linux)
 brew install smuggle-dev/tap/smuggle
 
+# On macOS this also installs the Smuggle menu-bar app
+# to /Applications — launch "Smuggle" from Spotlight.
+
 # …or the install script
 curl -fsSL https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.sh | sh`,
-  windows: `# PowerShell
-irm https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.ps1 | iex`,
+  windows: `# Scoop (https://scoop.sh) — installs the smuggle CLI + the tray app
+scoop bucket add smuggle https://github.com/smuggle-dev/scoop-bucket
+scoop install smuggle
+
+# Then search "Smuggle" in the Start menu to launch the tray.
+# Prefer not to use Scoop? Grab the .zip from the Releases page:
+#   https://github.com/smuggle-dev/smuggle/releases`,
 };
 
 const USAGE = `smuggle login --register   # create an account (shows your recovery key)

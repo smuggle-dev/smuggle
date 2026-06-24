@@ -3,7 +3,8 @@
 /bin/
 /cli/smuggle
 /cli/cmd/smuggle/smuggle
-/dist/
+# goreleaser output — unanchored so a stray dist/ (e.g. run from cli/) is ignored.
+dist/
 
 # Server
 server/node_modules/
