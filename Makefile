@@ -1,0 +1,112 @@
+# smuggle — task runner. Run `make` (or `make help`) to list targets.
+# Like npm scripts: `make build`, `make dev`, `make test`.
+
+# Inject a version (git tag/sha) into the CLI, mirroring .goreleaser.yaml.
+VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+BIN     := $(CURDIR)/bin
+LDFLAGS := -s -w -X main.version=$(VERSION)
+
+.DEFAULT_GOAL := help
+
+## help: list available targets
+.PHONY: help
+help:
+	@echo "smuggle targets (version: $(VERSION)):"
+	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/## /  /'
+
+# ---- build ----------------------------------------------------------------
+
+## build: build the smuggle CLI and tray into ./bin
+.PHONY: build
+build: build-cli build-tray
+
+## build-cli: build just the smuggle CLI into ./bin/smuggle
+.PHONY: build-cli
+build-cli:
+	go build -C cli -ldflags "$(LDFLAGS)" -o "$(BIN)/smuggle" ./cmd/smuggle
+	@echo "built $(BIN)/smuggle"
+
+## build-tray: build the macOS tray app into ./bin/smuggle-tray (needs CGO)
+.PHONY: build-tray
+build-tray:
+	CGO_ENABLED=1 go build -C cli -ldflags "-s -w" -o "$(BIN)/smuggle-tray" ./cmd/smuggle-tray
+	@echo "built $(BIN)/smuggle-tray"
+
+## install: go install both the smuggle CLI and tray to GOPATH/bin
+.PHONY: install
+install: install-cli install-tray
+
+## install-cli: go install just the smuggle CLI to GOPATH/bin (on your PATH)
+.PHONY: install-cli
+install-cli:
+	go install -C cli -ldflags "$(LDFLAGS)" ./cmd/smuggle
+	@echo "installed smuggle to $$(go env GOPATH)/bin"
+
+## install-tray: go install the macOS tray app to GOPATH/bin (needs CGO)
+.PHONY: install-tray
+install-tray:
+	CGO_ENABLED=1 go install -C cli -ldflags "-s -w" ./cmd/smuggle-tray
+	@echo "installed smuggle-tray to $$(go env GOPATH)/bin"
+
+# ---- test / quality -------------------------------------------------------
+
+## test: run Go unit + integration tests
+.PHONY: test
+test:
+	go test -C cli ./...
+
+## e2e: run the full end-to-end test against a running backend
+.PHONY: e2e
+e2e: build-cli
+	DEVBOX="$(BIN)/smuggle" bash scripts/e2e.sh
+
+## fmt: format all Go code
+.PHONY: fmt
+fmt:
+	go fmt -C cli ./...
+
+## vet: run go vet
+.PHONY: vet
+vet:
+	go vet -C cli ./...
+
+## tidy: tidy go.mod/go.sum
+.PHONY: tidy
+tidy:
+	go mod tidy -C cli
+
+# ---- server (Next.js) -----------------------------------------------------
+
+## deps: install server npm dependencies
+.PHONY: deps
+deps:
+	cd server && npm install
+
+## dev: run the backend + website in dev mode (http://localhost:8787)
+.PHONY: dev
+dev:
+	cd server && npm run dev
+
+## server-build: production build of the server
+.PHONY: server-build
+server-build:
+	cd server && npm run build
+
+# ---- release --------------------------------------------------------------
+
+## snapshot: local goreleaser build (no publish) into ./dist
+.PHONY: snapshot
+snapshot:
+	goreleaser build --snapshot --clean
+
+## release-check: validate .goreleaser.yaml
+.PHONY: release-check
+release-check:
+	goreleaser check
+
+# ---- housekeeping ---------------------------------------------------------
+
+## clean: remove build artifacts (./bin, ./dist)
+.PHONY: clean
+clean:
+	rm -rf "$(BIN)" dist

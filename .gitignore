@@ -1,7 +1,8 @@
-# Compiled binaries (the SOURCE lives in cli/cmd/devbox/ — do NOT ignore that).
-# Anchored paths only, so we never match the cmd/devbox source directory.
-/cli/devbox
-/cli/cmd/devbox/devbox
+# Compiled binaries (the SOURCE lives in cli/cmd/smuggle/ — do NOT ignore that).
+# Anchored paths only, so we never match the cmd/smuggle source directory.
+/bin/
+/cli/smuggle
+/cli/cmd/smuggle/smuggle
 /dist/
 
 # Server
