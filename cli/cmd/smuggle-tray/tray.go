@@ -43,6 +43,11 @@ func onReady() {
 		Log: func(string, ...any) {},
 	})
 
+	// Non-clickable title header at the top of the menu.
+	mTitle := systray.AddMenuItem("Smuggle", "")
+	mTitle.Disable()
+	systray.AddSeparator()
+
 	mAuth = systray.AddMenuItem("Checking...", "")
 	mAuth.Disable()
 
