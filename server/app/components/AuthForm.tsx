@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { b64encode, deriveRecovery, generateRecoveryKey, randomBytes, seal } from "@/lib/clientCrypto";
 
-export default function AuthForm({ mode }: { mode: "register" | "login" }) {
+// Only follow a same-origin relative path (guards against open redirects).
+function safeNext(next?: string): string {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+}
+
+export default function AuthForm({ mode, next }: { mode: "register" | "login"; next?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -68,7 +73,7 @@ export default function AuthForm({ mode }: { mode: "register" | "login" }) {
       body: JSON.stringify({ email, password }),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Invalid credentials.");
-    router.push("/dashboard");
+    router.push(safeNext(next));
     router.refresh();
   }
 
@@ -89,7 +94,7 @@ export default function AuthForm({ mode }: { mode: "register" | "login" }) {
           <button
             className="btn"
             onClick={() => {
-              router.push("/dashboard");
+              router.push(safeNext(next));
               router.refresh();
             }}
           >

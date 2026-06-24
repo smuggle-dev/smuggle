@@ -42,6 +42,22 @@ export interface WorkspaceMeta {
   wrappedDataKeyB64: string; // data key sealed by the account key
 }
 
+// A pending device-authorization (RFC 8628-style). The CLI/tray polls with the
+// secret deviceCode; the user approves via the short userCode in the browser.
+export interface DeviceAuth {
+  deviceCode: string; // secret, held by the CLI/tray
+  userCode: string; // short human code (normalized, no dash), unique while pending
+  status: "pending" | "approved" | "denied";
+  userId: string | null; // set on approval
+  token: string | null; // access token, minted on approval, handed out once
+  createdAt: number; // epoch ms
+  expiresAt: number; // epoch ms
+}
+export type DeviceApproveResult = "approved" | "expired" | "invalid";
+export type DeviceTokenResult =
+  | { token: string }
+  | { status: "authorization_pending" | "expired" | "access_denied" };
+
 export interface MetaStore {
   createUser(u: NewUser): Promise<User>;
   getUserByEmail(email: string): Promise<User | null>;
@@ -51,6 +67,10 @@ export interface MetaStore {
   createToken(userId: string): Promise<string>;
   userIdForToken(token: string): Promise<string | null>;
   deleteToken(token: string): Promise<void>;
+
+  createDeviceAuth(rec: DeviceAuth): Promise<void>; // throws on userCode collision
+  approveDeviceAuth(userCode: string, userId: string, token: string): Promise<DeviceApproveResult>;
+  consumeDeviceToken(deviceCode: string): Promise<DeviceTokenResult>; // one-time on success
 
   createWorkspace(meta: WorkspaceMeta): Promise<string>;
   getMeta(id: string): Promise<WorkspaceMeta | null>;
@@ -77,6 +97,23 @@ export function newUserId() {
 export function newToken() {
   return crypto.randomBytes(24).toString("base64url");
 }
+export function newDeviceCode() {
+  return crypto.randomBytes(32).toString("base64url");
+}
+// Unambiguous human alphabet for device user-codes: no 0/O/1/I and no vowels.
+const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXYZ23456789";
+export const VALID_USER_CODE = /^[BCDFGHJKLMNPQRSTVWXYZ23456789]{8}$/;
+export function newUserCode() {
+  const b = crypto.randomBytes(8);
+  let s = "";
+  for (let i = 0; i < 8; i++) s += USER_CODE_ALPHABET[b[i] % USER_CODE_ALPHABET.length];
+  return s;
+}
+// normalizeUserCode strips formatting (dashes, spaces) and upcases for lookup.
+export function normalizeUserCode(input: string) {
+  return input.toUpperCase().replace(/[^BCDFGHJKLMNPQRSTVWXYZ23456789]/g, "");
+}
+const VALID_DEVICE_CODE = /^[A-Za-z0-9_-]+$/;
 export const VALID_BLOB_ID = /^[a-f0-9]{1,128}$/;
 const b64url = (s: string) => Buffer.from(s).toString("base64url");
 
@@ -137,6 +174,55 @@ export class FsStore implements Store {
   async deleteToken(token: string): Promise<void> {
     if (!/^[A-Za-z0-9_-]+$/.test(token)) return;
     await fs.rm(this.p("tokens", `${token}.json`), { force: true });
+  }
+
+  private async rmDeviceAuth(rec: { deviceCode: string; userCode: string }): Promise<void> {
+    await fs.rm(this.p("device", `${rec.deviceCode}.json`), { force: true });
+    await fs.rm(this.p("device", `code-${rec.userCode}.json`), { force: true });
+  }
+  async createDeviceAuth(rec: DeviceAuth): Promise<void> {
+    if (!VALID_DEVICE_CODE.test(rec.deviceCode) || !VALID_USER_CODE.test(rec.userCode)) {
+      throw new Error("invalid device auth");
+    }
+    // Claim the user code first (exclusive) so a collision throws before we
+    // write the record — the caller retries with a fresh code, no orphan left.
+    await this.writeJSON(this.p("device", `code-${rec.userCode}.json`), { deviceCode: rec.deviceCode }, true);
+    await this.writeJSON(this.p("device", `${rec.deviceCode}.json`), rec);
+  }
+  async approveDeviceAuth(userCode: string, userId: string, token: string): Promise<DeviceApproveResult> {
+    if (!VALID_USER_CODE.test(userCode)) return "invalid";
+    const idx = await this.readJSON<{ deviceCode: string }>(this.p("device", `code-${userCode}.json`));
+    if (!idx) return "invalid";
+    const rec = await this.readJSON<DeviceAuth>(this.p("device", `${idx.deviceCode}.json`));
+    if (!rec) return "invalid";
+    if (Date.now() > rec.expiresAt) {
+      await this.rmDeviceAuth(rec);
+      return "expired";
+    }
+    if (rec.status !== "pending") return "invalid"; // already approved/denied
+    rec.status = "approved";
+    rec.userId = userId;
+    rec.token = token;
+    await this.writeJSON(this.p("device", `${rec.deviceCode}.json`), rec);
+    return "approved";
+  }
+  async consumeDeviceToken(deviceCode: string): Promise<DeviceTokenResult> {
+    if (!VALID_DEVICE_CODE.test(deviceCode)) return { status: "expired" };
+    const rec = await this.readJSON<DeviceAuth>(this.p("device", `${deviceCode}.json`));
+    if (!rec) return { status: "expired" }; // unknown or already consumed (generic)
+    if (Date.now() > rec.expiresAt) {
+      await this.rmDeviceAuth(rec);
+      return { status: "expired" };
+    }
+    if (rec.status === "denied") {
+      await this.rmDeviceAuth(rec);
+      return { status: "access_denied" };
+    }
+    if (rec.status === "approved" && rec.token) {
+      await this.rmDeviceAuth(rec); // one-time use
+      return { token: rec.token };
+    }
+    return { status: "authorization_pending" };
   }
 
   async createWorkspace(meta: WorkspaceMeta): Promise<string> {
@@ -231,6 +317,9 @@ export class CompositeStore implements Store {
   createToken: MetaStore["createToken"] = (...a) => this.meta.createToken(...a);
   userIdForToken: MetaStore["userIdForToken"] = (...a) => this.meta.userIdForToken(...a);
   deleteToken: MetaStore["deleteToken"] = (...a) => this.meta.deleteToken(...a);
+  createDeviceAuth: MetaStore["createDeviceAuth"] = (...a) => this.meta.createDeviceAuth(...a);
+  approveDeviceAuth: MetaStore["approveDeviceAuth"] = (...a) => this.meta.approveDeviceAuth(...a);
+  consumeDeviceToken: MetaStore["consumeDeviceToken"] = (...a) => this.meta.consumeDeviceToken(...a);
   createWorkspace: MetaStore["createWorkspace"] = (...a) => this.meta.createWorkspace(...a);
   getMeta: MetaStore["getMeta"] = (...a) => this.meta.getMeta(...a);
   listWorkspacesByOwner: MetaStore["listWorkspacesByOwner"] = (...a) => this.meta.listWorkspacesByOwner(...a);

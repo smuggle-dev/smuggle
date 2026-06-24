@@ -12,6 +12,7 @@ import (
 	"github.com/getlantern/systray"
 	"github.com/smuggle-dev/smuggle/internal/agent"
 	"github.com/smuggle-dev/smuggle/internal/registry"
+	"github.com/smuggle-dev/smuggle/internal/session"
 )
 
 const maxWorkspaces = 20
@@ -23,6 +24,9 @@ type wsSlot struct {
 
 var (
 	mAuth      *systray.MenuItem
+	mLogin     *systray.MenuItem
+	mUnlock    *systray.MenuItem
+	mLogout    *systray.MenuItem
 	mSyncAll   *systray.MenuItem
 	mLoginItem *systray.MenuItem
 	mQuit      *systray.MenuItem
@@ -41,6 +45,14 @@ func onReady() {
 
 	mAuth = systray.AddMenuItem("Checking...", "")
 	mAuth.Disable()
+
+	// Auth actions — shown/hidden by update() based on login/unlock state.
+	mLogin = systray.AddMenuItem("Log in…", "Authenticate this device in your browser")
+	mUnlock = systray.AddMenuItem("Unlock…", "Unlock decryption with your recovery key")
+	mLogout = systray.AddMenuItem("Log out", "Remove this device's token")
+	mLogin.Hide()
+	mUnlock.Hide()
+	mLogout.Hide()
 
 	systray.AddSeparator()
 
@@ -78,6 +90,12 @@ func onReady() {
 	go func() {
 		for {
 			select {
+			case <-mLogin.ClickedCh:
+				go handleLogin()
+			case <-mUnlock.ClickedCh:
+				go handleUnlock()
+			case <-mLogout.ClickedCh:
+				go handleLogout()
 			case <-mSyncAll.ClickedCh:
 				go syncAll()
 			case <-mLoginItem.ClickedCh:
@@ -106,11 +124,24 @@ func update() {
 	s := collectStatus()
 
 	if s.Auth.LoggedIn {
-		systray.SetIcon(iconBytes("ok"))
-		mAuth.SetTitle("Logged in")
+		mLogin.Hide()
+		mLogout.Show()
+		if session.HasAccountKey(getRemote()) {
+			systray.SetIcon(iconBytes("ok"))
+			mAuth.SetTitle("Logged in")
+			mUnlock.Hide()
+		} else {
+			// Authenticated but decryption still locked (needs recovery key).
+			systray.SetIcon(iconBytes("warn"))
+			mAuth.SetTitle("Logged in — unlock to decrypt")
+			mUnlock.Show()
+		}
 	} else {
 		systray.SetIcon(iconBytes("error"))
-		mAuth.SetTitle("Not logged in — run: smuggle login")
+		mAuth.SetTitle("Not logged in")
+		mLogin.Show()
+		mUnlock.Hide()
+		mLogout.Hide()
 	}
 
 	updateSlots(s.Workspaces)
