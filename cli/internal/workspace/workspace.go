@@ -81,12 +81,22 @@ func Open(dir string) (*Workspace, error) {
 
 // resolveDataKey returns the workspace data key: the cached copy if present,
 // otherwise it unwraps the server's wrapped data key with the cached account key
-// and caches the result.
+// and caches the result. It handles both standard account-key wrapping and
+// ECIES member-key wrapping.
 func resolveDataKey(ks keystore.Store, client *api.Client, remote, workspaceID string) ([]byte, error) {
 	if dkB64, ok, err := ks.Get(keystore.DataKeyKey(workspaceID)); err != nil {
 		return nil, err
 	} else if ok {
 		return base64.StdEncoding.DecodeString(dkB64)
+	}
+
+	wrappedB64, keyType, err := client.GetWrappedDataKey(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	wrapped, err := base64.StdEncoding.DecodeString(wrappedB64)
+	if err != nil {
+		return nil, err
 	}
 
 	akB64, ok, err := ks.Get(keystore.AccountKeyKey(remote))
@@ -100,17 +110,23 @@ func resolveDataKey(ks keystore.Store, client *api.Client, remote, workspaceID s
 	if err != nil {
 		return nil, err
 	}
-	wrappedB64, err := client.GetWrappedDataKey(context.Background())
-	if err != nil {
-		return nil, err
-	}
-	wrapped, err := base64.StdEncoding.DecodeString(wrappedB64)
-	if err != nil {
-		return nil, err
-	}
-	dataKey, err := crypto.Open(accountKey, wrapped)
-	if err != nil {
-		return nil, fmt.Errorf("unwrapping workspace key: %w", err)
+
+	var dataKey []byte
+	switch keyType {
+	case "ecies":
+		_, privKey, err := crypto.X25519KeypairFromAccountKey(accountKey)
+		if err != nil {
+			return nil, err
+		}
+		dataKey, err = crypto.OpenFromSender(privKey, wrapped)
+		if err != nil {
+			return nil, fmt.Errorf("unwrapping workspace key (ECIES): %w", err)
+		}
+	default:
+		dataKey, err = crypto.Open(accountKey, wrapped)
+		if err != nil {
+			return nil, fmt.Errorf("unwrapping workspace key: %w", err)
+		}
 	}
 	_ = ks.Set(keystore.DataKeyKey(workspaceID), base64.StdEncoding.EncodeToString(dataKey))
 	return dataKey, nil

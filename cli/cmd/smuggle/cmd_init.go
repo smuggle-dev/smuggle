@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/smuggle-dev/smuggle/internal/api"
 	"github.com/smuggle-dev/smuggle/internal/config"
@@ -16,16 +17,22 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var validWorkspaceName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,49}$`)
+
 func initCmd() *cobra.Command {
 	var remote string
 	cmd := &cobra.Command{
-		Use:   "init [dir]",
+		Use:   "init <name> [dir]",
 		Short: "Create a new workspace (requires you to be logged in)",
-		Args:  cobra.MaximumNArgs(1),
+		Args:  cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			name := args[0]
+			if !validWorkspaceName.MatchString(name) {
+				return fmt.Errorf("invalid workspace name %q: must match ^[a-z0-9][a-z0-9-]{0,49}$", name)
+			}
 			dir := "."
-			if len(args) == 1 {
-				dir = args[0]
+			if len(args) == 2 {
+				dir = args[1]
 			}
 			dir, err := filepath.Abs(dir)
 			if err != nil {
@@ -56,7 +63,7 @@ func initCmd() *cobra.Command {
 				return err
 			}
 			ctx := context.Background()
-			wsID, err := api.CreateWorkspace(ctx, remote, token, b64(wrappedData))
+			wsID, err := api.CreateWorkspace(ctx, remote, token, name, b64(wrappedData))
 			if err != nil {
 				return fmt.Errorf("registering workspace: %w", err)
 			}
@@ -98,7 +105,7 @@ func initCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Printf("Initialized workspace %s in %s (uploaded %d file(s))\n", wsID, dir, res.Uploaded)
+			fmt.Printf("Initialized workspace %s (%s) in %s (uploaded %d file(s))\n", name, wsID, dir, res.Uploaded)
 			fmt.Println("On another machine: `smuggle login` (same account), then")
 			fmt.Printf("  smuggle clone %s <dir> --remote %s\n", wsID, remote)
 			return nil

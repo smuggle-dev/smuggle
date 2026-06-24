@@ -30,11 +30,26 @@ export async function requireUser(req: Request): Promise<string | null> {
 }
 
 // requireWorkspaceAccess returns the user id iff the caller is authenticated and
-// owns the workspace. (Team membership checks slot in here later.)
+// is the owner of the workspace. Use this for owner-only operations (invite, revoke, list members).
 export async function requireWorkspaceAccess(req: Request, workspaceId: string): Promise<string | null> {
   const userId = await requireUser(req);
   if (!userId) return null;
   const meta = await store().getMeta(workspaceId);
   if (!meta || meta.ownerId !== userId) return null;
   return userId;
+}
+
+// requireWorkspaceReadAccess returns the user id iff the caller is the owner OR
+// a member of the workspace.
+export async function requireWorkspaceReadAccess(
+  req: Request,
+  workspaceId: string,
+): Promise<string | null> {
+  const userId = await requireUser(req);
+  if (!userId) return null;
+  const meta = await store().getMeta(workspaceId);
+  if (!meta) return null;
+  if (meta.ownerId === userId) return userId;
+  const memberKey = await store().getMemberWrappedKey(workspaceId, userId);
+  return memberKey ? userId : null;
 }

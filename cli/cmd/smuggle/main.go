@@ -40,6 +40,7 @@ func rootCmd() *cobra.Command {
 		loginCmd(), logoutCmd(), unlockCmd(), recoverCmd(),
 		initCmd(), cloneCmd(), syncCmd(), daemonCmd(), statusCmd(),
 		serviceCmd(),
+		inviteCmd(), revokeCmd(), membersCmd(),
 	)
 	return root
 }

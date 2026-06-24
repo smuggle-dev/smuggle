@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/smuggle-dev/smuggle/internal/api"
 	"github.com/smuggle-dev/smuggle/internal/config"
 	"github.com/smuggle-dev/smuggle/internal/index"
 	"github.com/smuggle-dev/smuggle/internal/registry"
@@ -16,11 +18,16 @@ import (
 func cloneCmd() *cobra.Command {
 	var remote string
 	cmd := &cobra.Command{
-		Use:   "clone <workspace-id> <dir>",
+		Use:   "clone <workspace-id-or-slug> <dir>",
 		Short: "Materialize an existing workspace on this machine",
-		Args:  cobra.ExactArgs(2),
+		Long: `Clone an existing workspace onto this machine.
+
+The first argument can be either a workspace ID (e.g. wsp_abc123) or a
+username/workspace slug (e.g. alice/my-project). Slug resolution requires
+the caller to be logged in.`,
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			wsID, dir := args[0], args[1]
+			wsIDOrSlug, dir := args[0], args[1]
 			dir, err := filepath.Abs(dir)
 			if err != nil {
 				return err
@@ -30,11 +37,24 @@ func cloneCmd() *cobra.Command {
 			}
 			// Must be logged in: the account key (from login) unwraps the
 			// workspace key — no recovery key needed here.
-			if _, err := loadToken(remote); err != nil {
+			token, err := loadToken(remote)
+			if err != nil {
 				return err
 			}
 			if _, err := loadAccountKey(remote); err != nil {
 				return err
+			}
+
+			ctx := context.Background()
+			var wsID string
+			if strings.Contains(wsIDOrSlug, "/") {
+				parts := strings.SplitN(wsIDOrSlug, "/", 2)
+				wsID, err = api.ResolveSlug(ctx, remote, token, parts[0], parts[1])
+				if err != nil {
+					return fmt.Errorf("resolving workspace slug: %w", err)
+				}
+			} else {
+				wsID = wsIDOrSlug
 			}
 			if err := os.MkdirAll(dir, 0o755); err != nil {
 				return err

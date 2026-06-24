@@ -40,8 +40,8 @@ func New(baseURL, workspaceID, token string) *Client {
 
 // CreateWorkspace registers a new workspace owned by the authenticated user,
 // storing the data key wrapped by the account key. Returns the assigned id.
-func CreateWorkspace(ctx context.Context, baseURL, token, wrappedDataKeyB64 string) (workspaceID string, err error) {
-	body, _ := json.Marshal(map[string]string{"wrapped_data_key_b64": wrappedDataKeyB64})
+func CreateWorkspace(ctx context.Context, baseURL, token, name, wrappedDataKeyB64 string) (workspaceID string, err error) {
+	body, _ := json.Marshal(map[string]string{"name": name, "wrapped_data_key_b64": wrappedDataKeyB64})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/api/workspaces", bytes.NewReader(body))
 	if err != nil {
 		return "", err
@@ -67,23 +67,28 @@ func CreateWorkspace(ctx context.Context, baseURL, token, wrappedDataKeyB64 stri
 
 // GetWrappedDataKey fetches the workspace's data key wrapped by the account key,
 // for the client to unwrap with its (keychain-cached) account key.
-func (c *Client) GetWrappedDataKey(ctx context.Context) (wrappedDataKeyB64 string, err error) {
+// keyType is "account" for standard owner wrapping or "ecies" for member wrapping.
+func (c *Client) GetWrappedDataKey(ctx context.Context) (wrappedDataKeyB64, keyType string, err error) {
 	req := c.newReq(ctx, http.MethodGet, c.path(""), nil)
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", httpErr("get workspace", resp)
+		return "", "", httpErr("get workspace", resp)
 	}
 	var out struct {
 		WrappedDataKeyB64 string `json:"wrapped_data_key_b64"`
+		KeyType           string `json:"key_type"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return out.WrappedDataKeyB64, nil
+	if out.KeyType == "" {
+		out.KeyType = "account"
+	}
+	return out.WrappedDataKeyB64, out.KeyType, nil
 }
 
 // PutBlob uploads encrypted content addressed by id. It is idempotent: storing
@@ -173,6 +178,86 @@ func (c *Client) PushManifest(ctx context.Context, parentVersion int, ciphertext
 		return 0, err
 	}
 	return out.Version, nil
+}
+
+// Member represents a workspace collaborator.
+type Member struct {
+	UserID   string `json:"user_id"`
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	Role     string `json:"role"`
+}
+
+// AddMember invites a user to a workspace by storing their ECIES-wrapped data key.
+func AddMember(ctx context.Context, baseURL, token, workspaceID, userID, wrappedDataKeyB64, role string) error {
+	body, _ := json.Marshal(map[string]string{
+		"user_id":              userID,
+		"wrapped_data_key_b64": wrappedDataKeyB64,
+		"role":                 role,
+	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		fmt.Sprintf("%s/api/workspaces/%s/members", baseURL, workspaceID),
+		bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return httpErr("add member", resp)
+	}
+	return nil
+}
+
+// RemoveMember revokes a user's workspace access.
+func RemoveMember(ctx context.Context, baseURL, token, workspaceID, userID string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete,
+		fmt.Sprintf("%s/api/workspaces/%s/members/%s", baseURL, workspaceID, userID),
+		nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return httpErr("remove member", resp)
+	}
+	return nil
+}
+
+// ListMembers returns the members of a workspace (owner only).
+func ListMembers(ctx context.Context, baseURL, token, workspaceID string) ([]Member, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		fmt.Sprintf("%s/api/workspaces/%s/members", baseURL, workspaceID),
+		nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, httpErr("list members", resp)
+	}
+	var out struct {
+		Members []Member `json:"members"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return out.Members, nil
 }
 
 func (c *Client) path(suffix string) string {

@@ -12,6 +12,7 @@ import type {
   NewUser,
   User,
   WorkspaceMeta,
+  WorkspaceMember,
 } from "./store";
 import { newToken, newUserId, newWorkspaceId } from "./store";
 
@@ -51,9 +52,9 @@ export class PgStore implements MetaStore {
   async createUser(u: NewUser): Promise<User> {
     const id = newUserId();
     await this.q(
-      `insert into users(id,email,pw_salt,pw_hash,recovery_salt_b64,recovery_pw_salt,recovery_pw_hash,wrapped_account_key_b64)
-       values($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [id, u.email, u.pwSalt, u.pwHash, u.recoverySaltB64, u.recoveryPwSalt, u.recoveryPwHash, u.wrappedAccountKeyB64],
+      `insert into users(id,email,username,pw_salt,pw_hash,recovery_salt_b64,recovery_pw_salt,recovery_pw_hash,wrapped_account_key_b64,public_key_b64)
+       values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [id, u.email, u.username, u.pwSalt, u.pwHash, u.recoverySaltB64, u.recoveryPwSalt, u.recoveryPwHash, u.wrappedAccountKeyB64, u.publicKeyB64 ?? ""],
     );
     return { id, ...u };
   }
@@ -62,16 +63,22 @@ export class PgStore implements MetaStore {
     return {
       id: r.id,
       email: r.email,
+      username: r.username ?? "",
       pwSalt: r.pw_salt,
       pwHash: r.pw_hash,
       recoverySaltB64: r.recovery_salt_b64,
       recoveryPwSalt: r.recovery_pw_salt,
       recoveryPwHash: r.recovery_pw_hash,
       wrappedAccountKeyB64: r.wrapped_account_key_b64,
+      publicKeyB64: r.public_key_b64 ?? "",
     };
   }
   async getUserByEmail(email: string): Promise<User | null> {
     const rows = await this.q<Record<string, string>>("select * from users where email=$1", [email]);
+    return rows[0] ? this.mapUser(rows[0]) : null;
+  }
+  async getUserByUsername(username: string): Promise<User | null> {
+    const rows = await this.q<Record<string, string>>("select * from users where username=$1", [username]);
     return rows[0] ? this.mapUser(rows[0]) : null;
   }
   async getUserById(id: string): Promise<User | null> {
@@ -80,6 +87,9 @@ export class PgStore implements MetaStore {
   }
   async updateCredentials(userId: string, c: NewCredentials): Promise<void> {
     await this.q("update users set pw_salt=$2, pw_hash=$3 where id=$1", [userId, c.pwSalt, c.pwHash]);
+  }
+  async setPublicKey(userId: string, publicKeyB64: string): Promise<void> {
+    await this.q("update users set public_key_b64=$2 where id=$1", [userId, publicKeyB64]);
   }
 
   async createToken(userId: string): Promise<string> {
@@ -141,20 +151,29 @@ export class PgStore implements MetaStore {
 
   async createWorkspace(meta: WorkspaceMeta): Promise<string> {
     const id = newWorkspaceId();
-    await this.q("insert into workspaces(id,owner_id,wrapped_data_key_b64) values($1,$2,$3)", [
+    await this.q("insert into workspaces(id,owner_id,name,wrapped_data_key_b64) values($1,$2,$3,$4)", [
       id,
       meta.ownerId,
+      meta.name,
       meta.wrappedDataKeyB64,
     ]);
     return id;
   }
   async getMeta(id: string): Promise<WorkspaceMeta | null> {
-    const rows = await this.q<{ owner_id: string; wrapped_data_key_b64: string }>(
-      "select owner_id, wrapped_data_key_b64 from workspaces where id=$1",
+    const rows = await this.q<{ owner_id: string; name: string; wrapped_data_key_b64: string }>(
+      "select owner_id, name, wrapped_data_key_b64 from workspaces where id=$1",
       [id],
     );
     const r = rows[0];
-    return r ? { ownerId: r.owner_id, wrappedDataKeyB64: r.wrapped_data_key_b64 } : null;
+    return r ? { ownerId: r.owner_id, name: r.name ?? "", wrappedDataKeyB64: r.wrapped_data_key_b64 } : null;
+  }
+  async getMetaBySlug(ownerId: string, name: string): Promise<(WorkspaceMeta & { id: string }) | null> {
+    const rows = await this.q<{ id: string; owner_id: string; name: string; wrapped_data_key_b64: string }>(
+      "select id, owner_id, name, wrapped_data_key_b64 from workspaces where owner_id=$1 and name=$2",
+      [ownerId, name],
+    );
+    const r = rows[0];
+    return r ? { id: r.id, ownerId: r.owner_id, name: r.name, wrappedDataKeyB64: r.wrapped_data_key_b64 } : null;
   }
   async listWorkspacesByOwner(ownerId: string): Promise<{ id: string; createdAt: number }[]> {
     const rows = await this.q<{ id: string; created_at: Date }>(
@@ -162,6 +181,40 @@ export class PgStore implements MetaStore {
       [ownerId],
     );
     return rows.map((r) => ({ id: r.id, createdAt: new Date(r.created_at).getTime() }));
+  }
+
+  async addMember(workspaceId: string, member: WorkspaceMember): Promise<void> {
+    await this.q(
+      `insert into workspace_members(workspace_id,user_id,wrapped_data_key_b64,role)
+       values($1,$2,$3,$4) on conflict(workspace_id,user_id) do update set wrapped_data_key_b64=$3,role=$4`,
+      [workspaceId, member.userId, member.wrappedDataKeyB64, member.role],
+    );
+  }
+  async removeMember(workspaceId: string, userId: string): Promise<void> {
+    await this.q("delete from workspace_members where workspace_id=$1 and user_id=$2", [workspaceId, userId]);
+  }
+  async listMembers(workspaceId: string): Promise<WorkspaceMember[]> {
+    const rows = await this.q<{ user_id: string; username: string; email: string; wrapped_data_key_b64: string; role: string }>(
+      `select m.user_id, u.username, u.email, m.wrapped_data_key_b64, m.role
+       from workspace_members m join users u on u.id = m.user_id
+       where m.workspace_id=$1 order by m.created_at`,
+      [workspaceId],
+    );
+    return rows.map((r) => ({
+      userId: r.user_id,
+      username: r.username,
+      email: r.email,
+      wrappedDataKeyB64: r.wrapped_data_key_b64,
+      role: r.role,
+    }));
+  }
+  async getMemberWrappedKey(workspaceId: string, userId: string): Promise<{ wrappedDataKeyB64: string; role: string } | null> {
+    const rows = await this.q<{ wrapped_data_key_b64: string; role: string }>(
+      "select wrapped_data_key_b64, role from workspace_members where workspace_id=$1 and user_id=$2",
+      [workspaceId, userId],
+    );
+    const r = rows[0];
+    return r ? { wrappedDataKeyB64: r.wrapped_data_key_b64, role: r.role } : null;
   }
 
   async latestVersion(id: string): Promise<number> {
@@ -198,12 +251,14 @@ const SCHEMA = `
 create table if not exists users (
   id text primary key,
   email text unique not null,
+  username text unique,
   pw_salt text not null,
   pw_hash text not null,
   recovery_salt_b64 text not null,
   recovery_pw_salt text not null,
   recovery_pw_hash text not null,
   wrapped_account_key_b64 text not null,
+  public_key_b64 text not null default '',
   created_at timestamptz not null default now()
 );
 create table if not exists tokens (
@@ -214,8 +269,18 @@ create table if not exists tokens (
 create table if not exists workspaces (
   id text primary key,
   owner_id text not null references users(id) on delete cascade,
+  name text not null default '',
   wrapped_data_key_b64 text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique(owner_id, name)
+);
+create table if not exists workspace_members (
+  workspace_id text not null references workspaces(id) on delete cascade,
+  user_id text not null references users(id) on delete cascade,
+  wrapped_data_key_b64 text not null,
+  role text not null default 'member',
+  created_at timestamptz not null default now(),
+  primary key (workspace_id, user_id)
 );
 create table if not exists manifests (
   workspace_id text not null references workspaces(id) on delete cascade,

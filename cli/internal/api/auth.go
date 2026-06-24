@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 )
@@ -26,10 +27,12 @@ func Prelogin(ctx context.Context, baseURL, email string) (recoverySaltB64 strin
 // account key wrapped by the recovery key.
 type RegisterReq struct {
 	Email                string `json:"email"`
+	Username             string `json:"username"`
 	Password             string `json:"password"`
 	RecoverySaltB64      string `json:"recovery_salt_b64"`
 	RecoveryVerifier     string `json:"recovery_verifier"`
 	WrappedAccountKeyB64 string `json:"wrapped_account_key_b64"`
+	PublicKeyB64         string `json:"public_key_b64"`
 }
 
 // Register creates an account and returns an access token.
@@ -96,6 +99,101 @@ func Recover(ctx context.Context, baseURL string, req RecoverReq) (token string,
 		return "", err
 	}
 	return out.AccessToken, nil
+}
+
+// SetPublicKey uploads the user's X25519 public key to the server.
+func SetPublicKey(ctx context.Context, baseURL, token, pubKeyB64 string) error {
+	body, _ := json.Marshal(map[string]string{"public_key_b64": pubKeyB64})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/api/me/pubkey", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := authHTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return httpErr("set public key", resp)
+	}
+	return nil
+}
+
+// GetUserPubKey fetches another user's X25519 public key for ECIES wrapping.
+// Returns (userID, pubKeyB64, error).
+func GetUserPubKey(ctx context.Context, baseURL, token, username string) (userID, pubKeyB64 string, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/users/"+username+"/pubkey", nil)
+	if err != nil {
+		return "", "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := authHTTP.Do(req)
+	if err != nil {
+		return "", "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", "", httpErr("get user pubkey", resp)
+	}
+	var out struct {
+		UserID       string `json:"user_id"`
+		PublicKeyB64 string `json:"public_key_b64"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", "", err
+	}
+	return out.UserID, out.PublicKeyB64, nil
+}
+
+// GetUser fetches a user's ID by username.
+func GetUser(ctx context.Context, baseURL, token, username string) (userID string, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/users/"+username, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := authHTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", httpErr("get user", resp)
+	}
+	var out struct {
+		UserID string `json:"user_id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", err
+	}
+	return out.UserID, nil
+}
+
+// ResolveSlug resolves "owner/workspace" to a workspace ID.
+func ResolveSlug(ctx context.Context, baseURL, token, ownerUsername, name string) (workspaceID string, err error) {
+	url := fmt.Sprintf("%s/api/users/%s/workspaces/%s", baseURL, ownerUsername, name)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := authHTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", httpErr("resolve slug", resp)
+	}
+	var out struct {
+		WorkspaceID string `json:"workspace_id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", err
+	}
+	return out.WorkspaceID, nil
 }
 
 func postJSON(ctx context.Context, url string, in, out any) error {

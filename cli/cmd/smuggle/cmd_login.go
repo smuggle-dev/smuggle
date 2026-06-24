@@ -82,6 +82,11 @@ func doBrowserLogin(ctx context.Context, remote string) error {
 func b64(b []byte) string { return base64Std(b) }
 
 func doRegister(ctx context.Context, remote, email string) error {
+	username, err := readLine("Username (lowercase, 3-30 chars): ", "SMUGGLE_USERNAME")
+	if err != nil {
+		return err
+	}
+
 	password, err := readPassword("Choose a password: ", "SMUGGLE_PASSWORD", true)
 	if err != nil {
 		return err
@@ -110,12 +115,20 @@ func doRegister(ctx context.Context, remote, email string) error {
 		return err
 	}
 
+	// Derive the X25519 public key from the account key for ECIES invite wrapping.
+	pubKey, _, err := crypto.X25519KeypairFromAccountKey(accountKey)
+	if err != nil {
+		return err
+	}
+
 	token, err := api.Register(ctx, remote, api.RegisterReq{
 		Email:                email,
+		Username:             username,
 		Password:             password,
 		RecoverySaltB64:      b64(recoverySalt),
 		RecoveryVerifier:     b64(recoveryAuth),
 		WrappedAccountKeyB64: b64(wrappedAccount),
+		PublicKeyB64:         b64(pubKey),
 	})
 	if err != nil {
 		return err

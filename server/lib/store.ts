@@ -19,15 +19,25 @@ import { R2Store } from "./r2Store";
 
 export interface NewUser {
   email: string;
+  username: string; // unique lowercase slug, e.g. "alice"
   pwSalt: string; // scrypt salt for the password (normal auth credential)
   pwHash: string; // scrypt(password)
   recoverySaltB64: string; // Argon2id salt for the recovery key
   recoveryPwSalt: string; // scrypt salt for the recovery verifier
   recoveryPwHash: string; // scrypt(recoveryAuthKey) — proves the recovery key for password reset
   wrappedAccountKeyB64: string; // account key sealed by the recovery-key-derived wrap key
+  publicKeyB64: string; // X25519 public key for ECIES invite wrapping (may be empty on old accounts)
 }
 export interface User extends NewUser {
   id: string;
+}
+
+export interface WorkspaceMember {
+  userId: string;
+  username: string;
+  email: string;
+  wrappedDataKeyB64: string; // data key ECIES-sealed for this member's X25519 public key
+  role: string; // "member" | "admin" etc.
 }
 
 // Credentials to rotate when the password is changed/reset. Only the password
@@ -39,6 +49,7 @@ export interface NewCredentials {
 
 export interface WorkspaceMeta {
   ownerId: string;
+  name: string; // human-readable slug, unique per owner
   wrappedDataKeyB64: string; // data key sealed by the account key
 }
 
@@ -62,7 +73,9 @@ export interface MetaStore {
   createUser(u: NewUser): Promise<User>;
   getUserByEmail(email: string): Promise<User | null>;
   getUserById(id: string): Promise<User | null>;
+  getUserByUsername(username: string): Promise<User | null>;
   updateCredentials(userId: string, c: NewCredentials): Promise<void>;
+  setPublicKey(userId: string, publicKeyB64: string): Promise<void>;
 
   createToken(userId: string): Promise<string>;
   userIdForToken(token: string): Promise<string | null>;
@@ -74,7 +87,14 @@ export interface MetaStore {
 
   createWorkspace(meta: WorkspaceMeta): Promise<string>;
   getMeta(id: string): Promise<WorkspaceMeta | null>;
+  getMetaBySlug(ownerId: string, name: string): Promise<(WorkspaceMeta & { id: string }) | null>;
   listWorkspacesByOwner(ownerId: string): Promise<{ id: string; createdAt: number }[]>;
+
+  // Member management (workspace collaborators with ECIES-wrapped data keys).
+  addMember(workspaceId: string, member: WorkspaceMember): Promise<void>;
+  removeMember(workspaceId: string, userId: string): Promise<void>;
+  listMembers(workspaceId: string): Promise<WorkspaceMember[]>;
+  getMemberWrappedKey(workspaceId: string, userId: string): Promise<{ wrappedDataKeyB64: string; role: string } | null>;
 
   latestVersion(id: string): Promise<number>;
   getManifest(id: string, version: number): Promise<Uint8Array | null>;
@@ -142,11 +162,16 @@ export class FsStore implements Store {
     const id = newUserId();
     const user: User = { id, ...u };
     await this.writeJSON(this.p("users", `email-${b64url(u.email)}.json`), { id }, true);
+    await this.writeJSON(this.p("users", `username-${b64url(u.username)}.json`), { id }, true);
     await this.writeJSON(this.p("users", `${id}.json`), user);
     return user;
   }
   async getUserByEmail(email: string): Promise<User | null> {
     const idx = await this.readJSON<{ id: string }>(this.p("users", `email-${b64url(email)}.json`));
+    return idx ? this.getUserById(idx.id) : null;
+  }
+  async getUserByUsername(username: string): Promise<User | null> {
+    const idx = await this.readJSON<{ id: string }>(this.p("users", `username-${b64url(username)}.json`));
     return idx ? this.getUserById(idx.id) : null;
   }
   async getUserById(id: string): Promise<User | null> {
@@ -158,6 +183,12 @@ export class FsStore implements Store {
     if (!user) throw new Error("no such user");
     user.pwSalt = c.pwSalt;
     user.pwHash = c.pwHash;
+    await this.writeJSON(this.p("users", `${userId}.json`), user);
+  }
+  async setPublicKey(userId: string, publicKeyB64: string): Promise<void> {
+    const user = await this.getUserById(userId);
+    if (!user) throw new Error("no such user");
+    user.publicKeyB64 = publicKeyB64;
     await this.writeJSON(this.p("users", `${userId}.json`), user);
   }
 
@@ -229,12 +260,21 @@ export class FsStore implements Store {
     const id = newWorkspaceId();
     await fs.mkdir(this.p("workspaces", id, "blobs"), { recursive: true });
     await fs.mkdir(this.p("workspaces", id, "manifests"), { recursive: true });
+    await fs.mkdir(this.p("workspaces", id, "members"), { recursive: true });
     await this.writeJSON(this.p("workspaces", id, "meta.json"), meta, true);
+    // Index by owner+name slug for fast slug resolution.
+    await this.writeJSON(this.p("slugs", `${b64url(meta.ownerId)}-${b64url(meta.name)}.json`), { id });
     return id;
   }
   async getMeta(id: string): Promise<WorkspaceMeta | null> {
     if (!/^wsp_[a-f0-9]+$/.test(id)) return null;
     return this.readJSON<WorkspaceMeta>(this.p("workspaces", id, "meta.json"));
+  }
+  async getMetaBySlug(ownerId: string, name: string): Promise<(WorkspaceMeta & { id: string }) | null> {
+    const idx = await this.readJSON<{ id: string }>(this.p("slugs", `${b64url(ownerId)}-${b64url(name)}.json`));
+    if (!idx) return null;
+    const meta = await this.getMeta(idx.id);
+    return meta ? { ...meta, id: idx.id } : null;
   }
   async listWorkspacesByOwner(ownerId: string): Promise<{ id: string; createdAt: number }[]> {
     let ids: string[];
@@ -254,6 +294,33 @@ export class FsStore implements Store {
       out.push({ id, createdAt });
     }
     return out.sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  async addMember(workspaceId: string, member: WorkspaceMember): Promise<void> {
+    await fs.mkdir(this.p("workspaces", workspaceId, "members"), { recursive: true });
+    await this.writeJSON(this.p("workspaces", workspaceId, "members", `${member.userId}.json`), member);
+  }
+  async removeMember(workspaceId: string, userId: string): Promise<void> {
+    await fs.rm(this.p("workspaces", workspaceId, "members", `${userId}.json`), { force: true });
+  }
+  async listMembers(workspaceId: string): Promise<WorkspaceMember[]> {
+    let files: string[];
+    try {
+      files = await fs.readdir(this.p("workspaces", workspaceId, "members"));
+    } catch {
+      return [];
+    }
+    const out: WorkspaceMember[] = [];
+    for (const f of files) {
+      if (!f.endsWith(".json")) continue;
+      const m = await this.readJSON<WorkspaceMember>(this.p("workspaces", workspaceId, "members", f));
+      if (m) out.push(m);
+    }
+    return out;
+  }
+  async getMemberWrappedKey(workspaceId: string, userId: string): Promise<{ wrappedDataKeyB64: string; role: string } | null> {
+    const m = await this.readJSON<WorkspaceMember>(this.p("workspaces", workspaceId, "members", `${userId}.json`));
+    return m ? { wrappedDataKeyB64: m.wrappedDataKeyB64, role: m.role } : null;
   }
 
   async latestVersion(id: string): Promise<number> {
@@ -313,7 +380,9 @@ export class CompositeStore implements Store {
   createUser: MetaStore["createUser"] = (...a) => this.meta.createUser(...a);
   getUserByEmail: MetaStore["getUserByEmail"] = (...a) => this.meta.getUserByEmail(...a);
   getUserById: MetaStore["getUserById"] = (...a) => this.meta.getUserById(...a);
+  getUserByUsername: MetaStore["getUserByUsername"] = (...a) => this.meta.getUserByUsername(...a);
   updateCredentials: MetaStore["updateCredentials"] = (...a) => this.meta.updateCredentials(...a);
+  setPublicKey: MetaStore["setPublicKey"] = (...a) => this.meta.setPublicKey(...a);
   createToken: MetaStore["createToken"] = (...a) => this.meta.createToken(...a);
   userIdForToken: MetaStore["userIdForToken"] = (...a) => this.meta.userIdForToken(...a);
   deleteToken: MetaStore["deleteToken"] = (...a) => this.meta.deleteToken(...a);
@@ -322,7 +391,12 @@ export class CompositeStore implements Store {
   consumeDeviceToken: MetaStore["consumeDeviceToken"] = (...a) => this.meta.consumeDeviceToken(...a);
   createWorkspace: MetaStore["createWorkspace"] = (...a) => this.meta.createWorkspace(...a);
   getMeta: MetaStore["getMeta"] = (...a) => this.meta.getMeta(...a);
+  getMetaBySlug: MetaStore["getMetaBySlug"] = (...a) => this.meta.getMetaBySlug(...a);
   listWorkspacesByOwner: MetaStore["listWorkspacesByOwner"] = (...a) => this.meta.listWorkspacesByOwner(...a);
+  addMember: MetaStore["addMember"] = (...a) => this.meta.addMember(...a);
+  removeMember: MetaStore["removeMember"] = (...a) => this.meta.removeMember(...a);
+  listMembers: MetaStore["listMembers"] = (...a) => this.meta.listMembers(...a);
+  getMemberWrappedKey: MetaStore["getMemberWrappedKey"] = (...a) => this.meta.getMemberWrappedKey(...a);
   latestVersion: MetaStore["latestVersion"] = (...a) => this.meta.latestVersion(...a);
   getManifest: MetaStore["getManifest"] = (...a) => this.meta.getManifest(...a);
   appendManifest: MetaStore["appendManifest"] = (...a) => this.meta.appendManifest(...a);

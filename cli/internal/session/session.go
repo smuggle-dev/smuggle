@@ -91,5 +91,13 @@ func UnlockWithKey(ctx context.Context, remote, recoveryKey string) error {
 	if err != nil {
 		return err
 	}
-	return ks.Set(keystore.AccountKeyKey(remote), base64.StdEncoding.EncodeToString(accountKey))
+	if err := ks.Set(keystore.AccountKeyKey(remote), base64.StdEncoding.EncodeToString(accountKey)); err != nil {
+		return err
+	}
+	// Best-effort: upload the X25519 public key so existing users get their key
+	// set when they next unlock (needed for receiving workspace invites).
+	if pubKey, _, pkErr := crypto.X25519KeypairFromAccountKey(accountKey); pkErr == nil {
+		_ = api.SetPublicKey(ctx, remote, token, base64.StdEncoding.EncodeToString(pubKey))
+	}
+	return nil
 }
