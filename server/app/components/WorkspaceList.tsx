@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import InviteModal from "./InviteModal";
+import DeleteModal from "./DeleteModal";
 
 interface Workspace {
   id: string;
@@ -16,21 +17,9 @@ interface Props {
 const BTN: React.CSSProperties = { width: "auto", marginTop: 0, fontSize: "0.82rem", padding: "0.3rem 0.9rem", flexShrink: 0 };
 
 export default function WorkspaceList({ workspaces, username }: Props) {
-  const [activeInviteWorkspace, setActiveInviteWorkspace] = useState<{ id: string; name: string } | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [activeInvite, setActiveInvite] = useState<{ id: string; name: string } | null>(null);
+  const [activeDelete, setActiveDelete] = useState<{ id: string; name: string } | null>(null);
   const [deleted, setDeleted] = useState<Set<string>>(new Set());
-  const [deleting, setDeleting] = useState(false);
-
-  async function doDelete(id: string) {
-    setDeleting(true);
-    try {
-      await fetch(`/api/workspaces/${id}`, { method: "DELETE" });
-      setDeleted((prev) => new Set(prev).add(id));
-    } finally {
-      setDeleting(false);
-      setConfirmDelete(null);
-    }
-  }
 
   const visible = workspaces.filter((w) => !deleted.has(w.id));
 
@@ -56,36 +45,34 @@ export default function WorkspaceList({ workspaces, username }: Props) {
               <span className="pill" style={{ marginLeft: "0.5rem" }}>owner</span>
             </div>
             <div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>
-              {confirmDelete === w.id ? (
-                <>
-                  <span style={{ fontSize: "0.82rem", color: "var(--muted)", alignSelf: "center" }}>Delete?</span>
-                  <button className="btn" style={{ ...BTN, background: "var(--danger, #e53e3e)", color: "#fff" }} disabled={deleting} onClick={() => doDelete(w.id)}>
-                    Yes
-                  </button>
-                  <button className="btn secondary" style={{ ...BTN }} onClick={() => setConfirmDelete(null)}>
-                    No
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button className="btn" style={BTN} onClick={() => setActiveInviteWorkspace({ id: w.id, name: w.name })}>
-                    Invite
-                  </button>
-                  <button className="btn secondary" style={BTN} onClick={() => setConfirmDelete(w.id)}>
-                    Delete
-                  </button>
-                </>
-              )}
+              <button className="btn" style={BTN} onClick={() => setActiveInvite({ id: w.id, name: w.name })}>
+                Invite
+              </button>
+              <button className="btn secondary" style={BTN} onClick={() => setActiveDelete({ id: w.id, name: w.name })}>
+                Delete
+              </button>
             </div>
           </li>
         ))}
       </ul>
 
-      {activeInviteWorkspace && (
+      {activeInvite && (
         <InviteModal
-          workspaceId={activeInviteWorkspace.id}
-          workspaceName={activeInviteWorkspace.name}
-          onClose={() => setActiveInviteWorkspace(null)}
+          workspaceId={activeInvite.id}
+          workspaceName={activeInvite.name}
+          onClose={() => setActiveInvite(null)}
+        />
+      )}
+
+      {activeDelete && (
+        <DeleteModal
+          workspaceId={activeDelete.id}
+          workspaceName={activeDelete.name}
+          onClose={() => setActiveDelete(null)}
+          onDeleted={() => {
+            setDeleted((prev) => new Set(prev).add(activeDelete.id));
+            setActiveDelete(null);
+          }}
         />
       )}
     </>
