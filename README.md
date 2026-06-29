@@ -1,93 +1,101 @@
-# smuggle — a Dropbox for developers
+# 📦 Smuggle — A Dropbox for Developers
 
-Continuous, automatic, **end-to-end-encrypted** folder sync for code. Unlike git
-there are no repos and no commits — a folder just stays mirrored across your
-machines. And unlike git, secret files like `.env` are **synced** (encrypted),
-not ignored, so a fresh machine is ready to run without copying secrets by hand.
+**Continuous, automatic, end-to-end-encrypted folder sync for code.**
 
+Unlike [git](https://git-scm.com/), there are no repos and no commits. A folder just stays mirrored across your machines. And unlike git, secret files like `.env` are **synced (encrypted)**, not ignored, so a fresh machine is ready to run without copying secrets by hand.
+
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/smuggle-dev/smuggle/actions)
+![Go Version](https://img.shields.io/badge/go-1.26-blue)
+![Status](https://img.shields.io/badge/status-MVP-orange)
+
+---
+
+## ✨ Key Features
+
+| Feature | Git | **Smuggle** |
+| :--- | :--- | :--- |
+| **Granularity** | Manual commits | Automatic, continuous sync |
+| **Setup** | `git init`, remotes, branches | `smuggle init` |
+| **Secrets (`.env`)** | `.gitignore` them | **Synced, E2EE** |
+| **Conflicts** | Merge/Rebase | Dropbox-style "conflicted copy" |
+
+---
+
+## 🛠 Quick Start (CLI)
+
+### 1. Set up an account
+```bash
+smuggle login --register --email you@example.com --password yourpassword
 ```
-smuggle login --register          # create an account (email + password) → shows a recovery key
-smuggle init .                    # turn the current folder into a workspace
-smuggle service install           # background agent: starts at login, watches all workspaces
+> ⚠️ **Note:** You will be provided a **recovery key**. Save it securely; it is the ONLY way to recover your files if you lose your password.
 
-# on another machine:
-smuggle login                     # email + password
-smuggle unlock                    # paste your recovery key once (unlocks decryption on this device)
-smuggle clone <id> ~/work
+### 2. Initialize a workspace
+```bash
+smuggle init ~/my-important-project
+```
+
+### 3. Start syncing
+```bash
+# Foreground watcher
+smuggle daemon -C ~/my-important-project
+
+# Or install as a background service
 smuggle service install
 ```
 
-`smuggle service install` registers a per-user background agent (launchd / systemd
-/ Task Scheduler) that starts at login and restarts on crash. For a single
-foreground watcher instead, use `smuggle daemon -C <dir>`. See
-[docs/SERVICE.md](docs/SERVICE.md).
+---
 
-## Why
+## 🔐 Zero-Knowledge by Design
 
-| | git | smuggle |
-|---|---|---|
-| Granularity | manual commits | automatic, continuous |
-| Setup | `git init`, remotes, branches | `smuggle init` |
-| Secrets (`.env`) | `.gitignore` them | synced, end-to-end encrypted |
-| Conflicts | merge/rebase | Dropbox-style "conflicted copy" (no data loss) |
+All encryption happens on **your device**. The server stores **only ciphertext**—encrypted file blobs and an encrypted manifest—and never sees your file contents or even their paths.
 
-## Zero-knowledge by design
+- **Two Separate Secrets:** Your **password** logs you in (standard account auth). Your files are encrypted under a random account key that is wrapped by a **256-bit recovery key**.
+- **No Password Dependency:** Because encryption is tied to the recovery key (not your password), a weak password or a server breach cannot expose your files. Changing your password does not affect your encryption.
+- **True E2EE:** The server is a "blind" storage provider. It can authenticate you but cannot decrypt your data.
 
-All encryption happens on your device. The server stores **only ciphertext** —
-encrypted file blobs and an encrypted manifest — and never sees your file
-contents or even their paths.
+---
 
-Auth and encryption use **two separate secrets**. Your **password** logs you in
-(normal account auth) — it's *never* used as an encryption key. Your files are
-encrypted under a random account key that is wrapped by a **256-bit recovery key**
-(shown once at signup); a new device runs `smuggle unlock` and pastes it once. The
-server can authenticate you but **cannot decrypt your files** — it only holds
-*wrapped* keys, and the recovery key never reaches it. Because encryption rides on
-the 256-bit recovery key (not the password), a weak password or a database breach
-can't expose your files, and changing your password never affects them. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## 📂 Project Structure
 
-## Layout
+- `cli/` — The `smuggle` CLI and sync daemon (written in Go).
+- `server/` — The zero-knowledge backend and web dashboard (Next.js).
+- `docs/` — Architecture, service details, and roadmap.
+- `scripts/` — Automation and e2e testing scripts.
 
-- `cli/` — the Go `smuggle` CLI + sync daemon (single binary).
-- `server/` — the zero-knowledge backend **and website** (Next.js): a landing
-  page, account **sign-up / login** with cookie sessions, a **dashboard**
-  listing your workspaces, and the device-authorization `/activate` page. Ships
-  a local-filesystem storage adapter for dev/self-host; Vercel Blob + Neon is
-  the production target.
-- `docs/` — architecture and roadmap.
+---
 
-## Accounts
+## 🚀 Development
 
-Create an account either on the website (visit the server URL → **Sign up**) or
-from the CLI (`smuggle login --register`). `smuggle login` then authenticates a
-device via the browser device-flow (or `--email/--password` for CI). One account
-syncs all your machines; workspaces are owned by your account.
+The project uses a `Makefile` to orchestrate common tasks.
 
-## Quick start (local)
+### Requirements
+- [Go 1.26+](https://go.dev/)
+- [Node.js & npm](https://nodejs.org/)
 
-```bash
-# 1. backend
-cd server && npm install && npm run dev        # http://localhost:8787
+### Common Tasks
+| Command | Description |
+| :--- | :--- |
+| `make build` | Build CLI and macOS tray app |
+| `make test` | Run Go unit and integration tests |
+| `make e2e` | Run full end-to-end tests against the backend |
+| `make dev` | Run the backend + website in development mode |
+| `make clean` | Remove build artifacts |
 
-# 2. CLI
-cd ../cli && go build -o /tmp/smuggle ./cmd/smuggle
+### Running the Stack (Local)
+1. **Backend & Web:** `make dev`
+2. **CLI Build:** `make build-cli`
+3. **Run Tests:** `make test`
 
-# 3. use it
-/tmp/smuggle login --register --email you@example.com --password yourpassword
-/tmp/smuggle init ~/my-project        # prints your recovery key — save it
-/tmp/smuggle daemon -C ~/my-project
-```
+---
 
-## Tests
+## 🗺 Roadmap
 
-```bash
-cd cli && go test ./...          # unit + in-process two-machine integration
-bash scripts/e2e.sh              # full e2e against a running backend
-```
+Currently in **MVP** stage.
+- [x] Single-user, multi-machine, E2EE sync.
+- [x] Conflict resolution (conflicted copies).
+- [ ] Team sharing & workspaces.
+- [ ] Version history UI.
+- [ ] Chunked deduplication.
+- [ ] BYO-bucket/self-host adapters.
 
-## Status
-
-MVP: single-user, multi-machine, encrypted sync with conflict copies. Team
-sharing, version-history UI, BYO-bucket/self-host adapters, and chunked dedup
-are designed-for but deferred — see [docs/ROADMAP.md](docs/ROADMAP.md).
+*For a detailed roadmap, see [docs/ROADMAP.md](docs/ROADMAP.md).*
