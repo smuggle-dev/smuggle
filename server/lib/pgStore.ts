@@ -162,6 +162,9 @@ export class PgStore implements MetaStore {
     ]);
     return id;
   }
+  async deleteWorkspace(id: string): Promise<void> {
+    await this.q("delete from workspaces where id=$1", [id]);
+  }
   async getMeta(id: string): Promise<WorkspaceMeta | null> {
     const rows = await this.q<{ owner_id: string; name: string; wrapped_data_key_b64: string }>(
       "select owner_id, name, wrapped_data_key_b64 from workspaces where id=$1",

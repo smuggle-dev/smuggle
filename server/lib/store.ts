@@ -87,6 +87,7 @@ export interface MetaStore {
   consumeDeviceToken(deviceCode: string): Promise<DeviceTokenResult>; // one-time on success
 
   createWorkspace(meta: WorkspaceMeta): Promise<string>;
+  deleteWorkspace(id: string): Promise<void>;
   getMeta(id: string): Promise<WorkspaceMeta | null>;
   getMetaBySlug(ownerId: string, name: string): Promise<(WorkspaceMeta & { id: string }) | null>;
   listWorkspacesByOwner(ownerId: string): Promise<{ id: string; createdAt: number }[]>;
@@ -287,6 +288,14 @@ export class FsStore implements Store {
     await this.writeJSON(this.p("slugs", `${b64url(meta.ownerId)}-${b64url(meta.name)}.json`), { id });
     return id;
   }
+  async deleteWorkspace(id: string): Promise<void> {
+    if (!/^wsp_[a-f0-9]+$/.test(id)) return;
+    const meta = await this.getMeta(id);
+    if (meta) {
+      try { await fs.rm(this.p("slugs", `${b64url(meta.ownerId)}-${b64url(meta.name)}.json`)); } catch { /* ok */ }
+    }
+    await fs.rm(this.p("workspaces", id), { recursive: true, force: true });
+  }
   async getMeta(id: string): Promise<WorkspaceMeta | null> {
     if (!/^wsp_[a-f0-9]+$/.test(id)) return null;
     return this.readJSON<WorkspaceMeta>(this.p("workspaces", id, "meta.json"));
@@ -412,6 +421,7 @@ export class CompositeStore implements Store {
   approveDeviceAuth: MetaStore["approveDeviceAuth"] = (...a) => this.meta.approveDeviceAuth(...a);
   consumeDeviceToken: MetaStore["consumeDeviceToken"] = (...a) => this.meta.consumeDeviceToken(...a);
   createWorkspace: MetaStore["createWorkspace"] = (...a) => this.meta.createWorkspace(...a);
+  deleteWorkspace: MetaStore["deleteWorkspace"] = (...a) => this.meta.deleteWorkspace(...a);
   getMeta: MetaStore["getMeta"] = (...a) => this.meta.getMeta(...a);
   getMetaBySlug: MetaStore["getMetaBySlug"] = (...a) => this.meta.getMetaBySlug(...a);
   listWorkspacesByOwner: MetaStore["listWorkspacesByOwner"] = (...a) => this.meta.listWorkspacesByOwner(...a);

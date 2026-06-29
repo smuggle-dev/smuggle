@@ -1,6 +1,14 @@
 import { store } from "@/lib/store";
 import { requireUser, requireWorkspaceAccess } from "@/lib/auth";
 
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const userId = await requireWorkspaceAccess(req, id);
+  if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
+  await store().deleteWorkspace(id);
+  return new Response(null, { status: 204 });
+}
+
 export const dynamic = "force-dynamic";
 
 // GET /api/workspaces/:id — return the workspace's wrapped (encrypted) data key.
