@@ -32,14 +32,14 @@ export default function WorkspaceList({ workspaces, username }: Props) {
     <>
       <ul className="ws-list">
         {workspaces.map((w) => (
-          <li key={w.id} className="ws-item" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" }}>
-            <div>
-              <code>{username}/{w.name}</code>
-              <span className="pill" style={{ marginLeft: "0.5rem" }}>owner: you</span>
+          <li key={w.id} className="ws-item">
+            <div style={{ minWidth: 0 }}>
+              <code style={{ wordBreak: "break-all" }}>{username}/{w.name || w.id.slice(0, 8)}</code>
+              <span className="pill" style={{ marginLeft: "0.5rem" }}>owner</span>
             </div>
             <button
               className="btn"
-              style={{ fontSize: "0.82rem", padding: "0.25rem 0.75rem" }}
+              style={{ width: "auto", marginTop: 0, fontSize: "0.82rem", padding: "0.3rem 0.9rem", flexShrink: 0 }}
               onClick={() => setActiveInviteWorkspace({ id: w.id, name: w.name })}
             >
               Invite
