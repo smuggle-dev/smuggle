@@ -13,6 +13,7 @@ so the deferred work is cheap to add.
 - `.smuggle` ignore engine (secrets synced by default; `local_only` paths)
 - Zero-knowledge Next.js backend with a filesystem storage adapter
 - Unit + in-process integration tests + a full e2e script
+- **Team collaboration:** Invites (via ECIES key wrapping), workspace members, and revocation.
 
 ## Deferred
 
@@ -24,12 +25,9 @@ so the deferred work is cheap to add.
 - **Direct-to-bucket uploads**: hand the client presigned R2 URLs so blob bytes
   skip the app server entirely (lower egress, faster large files).
 
-### Team collaboration
+### Team collaboration (remaining)
 *Seam: key derivation in `cli/internal/crypto` + workspace/auth on the server.*
-- Replace the single shared passphrase with **per-device keypairs** and
-  **per-recipient key wrapping**, so a workspace key can be shared to invitees
-  without anyone typing a shared secret.
-- Multi-user workspaces, invites, per-device tokens, revocation, presence.
+- Multi-user workspaces, per-device tokens, and presence.
 
 ### Version history
 *Seam: every manifest push is already retained as an immutable version.*

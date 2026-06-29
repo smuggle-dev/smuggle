@@ -93,7 +93,7 @@ The project uses a `Makefile` to orchestrate common tasks.
 Currently in **MVP** stage.
 - [x] Single-user, multi-machine, E2EE sync.
 - [x] Conflict resolution (conflicted copies).
-- [ ] Team sharing & workspaces.
+- [x] **Team collaboration (Invites, Members, Revocation).**
 - [ ] Version history UI.
 - [ ] Chunked deduplication.
 - [ ] BYO-bucket/self-host adapters.
