@@ -22,11 +22,16 @@ export class PgStore implements MetaStore {
 
   constructor(connectionString: string) {
     const isLocal = /@(localhost|127\.0\.0\.1)/.test(connectionString);
-    const clean = connectionString.replace(/([?&])(sslmode|channel_binding)=[^&]*/g, "$1").replace(/[?&]$/, "");
+    const clean = connectionString
+      .replace(/[?&](sslmode|channel_binding)=[^&]*/g, "")
+      .replace(/\?&/, "?")
+      .replace(/[?&]$/, "");
     this.pool = new Pool({
       connectionString: clean,
       ssl: isLocal ? false : { rejectUnauthorized: false },
       max: 10,
+      connectionTimeoutMillis: 10_000,  // fail fast instead of queuing forever
+      idleTimeoutMillis: 30_000,
     });
   }
 
