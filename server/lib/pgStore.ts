@@ -303,4 +303,10 @@ create table if not exists device_auth (
   expires_at timestamptz not null
 );
 create index if not exists device_auth_user_code_idx on device_auth(user_code);
+
+-- idempotent migrations for columns added after initial deploy
+alter table users add column if not exists username text unique;
+alter table users add column if not exists public_key_b64 text not null default '';
+alter table workspaces add column if not exists name text not null default '';
+create unique index if not exists workspaces_owner_name_idx on workspaces(owner_id, name) where name <> '';
 `;
