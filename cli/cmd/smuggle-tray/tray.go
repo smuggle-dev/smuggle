@@ -11,6 +11,8 @@ import (
 
 	"github.com/getlantern/systray"
 	"github.com/smuggle-dev/smuggle/internal/agent"
+	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/deviceauth"
 	"github.com/smuggle-dev/smuggle/internal/registry"
 	"github.com/smuggle-dev/smuggle/internal/session"
 )
@@ -27,6 +29,7 @@ var (
 	mLogin     *systray.MenuItem
 	mUnlock    *systray.MenuItem
 	mLogout    *systray.MenuItem
+	mUsage     *systray.MenuItem
 	mSyncAll   *systray.MenuItem
 	mLoginItem *systray.MenuItem
 	mQuit      *systray.MenuItem
@@ -58,6 +61,9 @@ func onReady() {
 	mLogin.Hide()
 	mUnlock.Hide()
 	mLogout.Hide()
+
+	mUsage = systray.AddMenuItem("", "Open storage & billing")
+	mUsage.Hide()
 
 	systray.AddSeparator()
 
@@ -92,6 +98,7 @@ func onReady() {
 	mQuit = systray.AddMenuItem("Quit", "")
 
 	go pollLoop()
+	go usagePollLoop(agentCtx)
 	go func() {
 		for {
 			select {
@@ -101,6 +108,8 @@ func onReady() {
 				go handleUnlock()
 			case <-mLogout.ClickedCh:
 				go handleLogout()
+			case <-mUsage.ClickedCh:
+				_ = deviceauth.OpenURL(getRemote() + "/dashboard")
 			case <-mSyncAll.ClickedCh:
 				go syncAll()
 			case <-mLoginItem.ClickedCh:
@@ -127,12 +136,20 @@ func pollLoop() {
 
 func update() {
 	s := collectStatus()
+	nearQuota := s.Usage != nil && s.Usage.QuotaBytes > 0 &&
+		float64(s.Usage.UsedBytes)/float64(s.Usage.QuotaBytes) >= quotaWarnRatio
 
 	if s.Auth.LoggedIn {
 		mLogin.Hide()
 		mLogout.Show()
 		if session.HasAccountKey(getRemote()) {
-			systray.SetIcon(iconBytes("ok"))
+			if nearQuota {
+				// Same amber used for "needs unlock" below — storage is the
+				// only thing needing attention here, auth is otherwise fine.
+				systray.SetIcon(iconBytes("warn"))
+			} else {
+				systray.SetIcon(iconBytes("ok"))
+			}
 			mAuth.SetTitle("Logged in")
 			mUnlock.Hide()
 		} else {
@@ -149,7 +166,22 @@ func update() {
 		mLogout.Hide()
 	}
 
+	updateUsage(s.Usage, nearQuota)
 	updateSlots(s.Workspaces)
+}
+
+func updateUsage(usage *api.AccountStatus, nearQuota bool) {
+	if usage == nil || usage.QuotaBytes <= 0 {
+		mUsage.Hide()
+		return
+	}
+	pct := int(float64(usage.UsedBytes) / float64(usage.QuotaBytes) * 100)
+	title := fmt.Sprintf("Storage: %d%% used", pct)
+	if nearQuota {
+		title = fmt.Sprintf("⚠ %s — tap to upgrade", title)
+	}
+	mUsage.SetTitle(title)
+	mUsage.Show()
 }
 
 func updateSlots(workspaces []WorkspaceStatus) {

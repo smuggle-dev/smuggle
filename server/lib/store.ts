@@ -17,6 +17,9 @@ import crypto from "node:crypto";
 import { PgStore } from "./pgStore";
 import { R2Store } from "./r2Store";
 
+// Storage granted to an account with no active Creem subscription.
+export const FREE_QUOTA_BYTES = 1 * 1024 ** 3; // 1 GiB
+
 export interface NewUser {
   email: string;
   username: string; // unique lowercase slug, e.g. "alice"
@@ -30,6 +33,19 @@ export interface NewUser {
 }
 export interface User extends NewUser {
   id: string;
+  plan: string; // "free" | plan slug from lib/plans.ts
+  quotaBytes: number; // total ciphertext bytes this account may store across owned workspaces
+  creemCustomerId: string | null;
+  creemSubscriptionId: string | null;
+  subscriptionStatus: string; // "none" | "active" | "canceled" | "past_due" ...
+}
+
+export interface Billing {
+  plan: string;
+  quotaBytes: number;
+  creemCustomerId: string | null;
+  creemSubscriptionId: string | null;
+  subscriptionStatus: string;
 }
 
 export interface WorkspaceMember {
@@ -77,6 +93,7 @@ export interface MetaStore {
   updateCredentials(userId: string, c: NewCredentials): Promise<void>;
   setUsername(userId: string, username: string): Promise<void>;
   setPublicKey(userId: string, publicKeyB64: string): Promise<void>;
+  updateBilling(userId: string, b: Billing): Promise<void>;
 
   createToken(userId: string): Promise<string>;
   userIdForToken(token: string): Promise<string | null>;
@@ -101,6 +118,13 @@ export interface MetaStore {
   latestVersion(id: string): Promise<number>;
   getManifest(id: string, version: number): Promise<Uint8Array | null>;
   appendManifest(id: string, parentVersion: number, data: Uint8Array): Promise<number | null>;
+
+  // Storage-quota bookkeeping (ciphertext bytes only — the server can't see
+  // plaintext). Sizes are recorded per (workspace, blob) so a re-PUT of the
+  // same content-addressed blob id is never double-counted.
+  hasBlobRecord(workspaceId: string, blobId: string): Promise<boolean>;
+  recordBlobSize(workspaceId: string, blobId: string, size: number): Promise<void>;
+  totalBytesUsedByOwner(ownerId: string): Promise<number>;
 }
 
 export interface BlobStore {
@@ -162,7 +186,15 @@ export class FsStore implements Store {
 
   async createUser(u: NewUser): Promise<User> {
     const id = newUserId();
-    const user: User = { id, ...u };
+    const user: User = {
+      id,
+      ...u,
+      plan: "free",
+      quotaBytes: FREE_QUOTA_BYTES,
+      creemCustomerId: null,
+      creemSubscriptionId: null,
+      subscriptionStatus: "none",
+    };
     await this.writeJSON(this.p("users", `email-${b64url(u.email)}.json`), { id }, true);
     await this.writeJSON(this.p("users", `username-${b64url(u.username)}.json`), { id }, true);
     await this.writeJSON(this.p("users", `${id}.json`), user);
@@ -178,7 +210,17 @@ export class FsStore implements Store {
   }
   async getUserById(id: string): Promise<User | null> {
     if (!/^usr_[a-f0-9]+$/.test(id)) return null;
-    return this.readJSON<User>(this.p("users", `${id}.json`));
+    const user = await this.readJSON<User>(this.p("users", `${id}.json`));
+    if (!user) return null;
+    // Backfill billing defaults for accounts created before these fields existed.
+    return {
+      ...user,
+      plan: user.plan ?? "free",
+      quotaBytes: user.quotaBytes ?? FREE_QUOTA_BYTES,
+      creemCustomerId: user.creemCustomerId ?? null,
+      creemSubscriptionId: user.creemSubscriptionId ?? null,
+      subscriptionStatus: user.subscriptionStatus ?? "none",
+    };
   }
   async updateCredentials(userId: string, c: NewCredentials): Promise<void> {
     const user = await this.getUserById(userId);
@@ -211,6 +253,12 @@ export class FsStore implements Store {
     const user = await this.getUserById(userId);
     if (!user) throw new Error("no such user");
     user.publicKeyB64 = publicKeyB64;
+    await this.writeJSON(this.p("users", `${userId}.json`), user);
+  }
+  async updateBilling(userId: string, b: Billing): Promise<void> {
+    const user = await this.getUserById(userId);
+    if (!user) throw new Error("no such user");
+    Object.assign(user, b);
     await this.writeJSON(this.p("users", `${userId}.json`), user);
   }
 
@@ -397,6 +445,41 @@ export class FsStore implements Store {
       return null;
     }
   }
+
+  // Blob bytes on disk are the source of truth for size, so no separate
+  // ledger is needed in dev — these just stat the filesystem directly.
+  async hasBlobRecord(workspaceId: string, blobId: string): Promise<boolean> {
+    if (!VALID_BLOB_ID.test(blobId)) return false;
+    try {
+      await fs.stat(this.p("workspaces", workspaceId, "blobs", blobId));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  async recordBlobSize(): Promise<void> {
+    // no-op: FsStore derives usage from the filesystem in totalBytesUsedByOwner
+  }
+  async totalBytesUsedByOwner(ownerId: string): Promise<number> {
+    const owned = await this.listWorkspacesByOwner(ownerId);
+    let total = 0;
+    for (const { id } of owned) {
+      let files: string[];
+      try {
+        files = await fs.readdir(this.p("workspaces", id, "blobs"));
+      } catch {
+        continue;
+      }
+      for (const f of files) {
+        try {
+          total += (await fs.stat(this.p("workspaces", id, "blobs", f))).size;
+        } catch {
+          // ignore races with concurrent deletes
+        }
+      }
+    }
+    return total;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -414,6 +497,7 @@ export class CompositeStore implements Store {
   updateCredentials: MetaStore["updateCredentials"] = (...a) => this.meta.updateCredentials(...a);
   setUsername: MetaStore["setUsername"] = (...a) => this.meta.setUsername(...a);
   setPublicKey: MetaStore["setPublicKey"] = (...a) => this.meta.setPublicKey(...a);
+  updateBilling: MetaStore["updateBilling"] = (...a) => this.meta.updateBilling(...a);
   createToken: MetaStore["createToken"] = (...a) => this.meta.createToken(...a);
   userIdForToken: MetaStore["userIdForToken"] = (...a) => this.meta.userIdForToken(...a);
   deleteToken: MetaStore["deleteToken"] = (...a) => this.meta.deleteToken(...a);
@@ -434,6 +518,9 @@ export class CompositeStore implements Store {
   appendManifest: MetaStore["appendManifest"] = (...a) => this.meta.appendManifest(...a);
   putBlob: BlobStore["putBlob"] = (...a) => this.blobs.putBlob(...a);
   getBlob: BlobStore["getBlob"] = (...a) => this.blobs.getBlob(...a);
+  hasBlobRecord: MetaStore["hasBlobRecord"] = (...a) => this.meta.hasBlobRecord(...a);
+  recordBlobSize: MetaStore["recordBlobSize"] = (...a) => this.meta.recordBlobSize(...a);
+  totalBytesUsedByOwner: MetaStore["totalBytesUsedByOwner"] = (...a) => this.meta.totalBytesUsedByOwner(...a);
 }
 
 let singleton: Store | null = null;

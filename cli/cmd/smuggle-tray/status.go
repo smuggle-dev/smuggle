@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
+	"github.com/smuggle-dev/smuggle/internal/api"
 	"github.com/smuggle-dev/smuggle/internal/index"
 	"github.com/smuggle-dev/smuggle/internal/keystore"
 	"github.com/smuggle-dev/smuggle/internal/registry"
@@ -34,13 +37,72 @@ func (ws WorkspaceStatus) SyncSummary() string {
 type AppStatus struct {
 	Auth       AuthStatus
 	Workspaces []WorkspaceStatus
+	Usage      *api.AccountStatus // nil until the first successful poll
 }
 
 func collectStatus() AppStatus {
 	return AppStatus{
 		Auth:       collectAuthStatus(),
 		Workspaces: collectWorkspaces(),
+		Usage:      currentUsage(),
 	}
+}
+
+// Usage is polled on its own slow ticker (usagePollLoop), separate from the
+// 5s local-only pollLoop in tray.go: it's the only network call in this
+// package's status collection, so it shouldn't run at that cadence or block
+// the rest of the (offline-safe) status UI on the network.
+// quotaWarnRatio must stay in sync with QUOTA_WARNING_RATIO in
+// server/lib/plans.ts — there's no shared config between the Go CLI and the
+// TS server, so it's duplicated here.
+const quotaWarnRatio = 0.9
+
+var (
+	usageMu    sync.Mutex
+	lastUsage  *api.AccountStatus
+	usageEvery = 60 * time.Second
+)
+
+func currentUsage() *api.AccountStatus {
+	usageMu.Lock()
+	defer usageMu.Unlock()
+	return lastUsage
+}
+
+func usagePollLoop(ctx context.Context) {
+	refreshUsage(ctx)
+	ticker := time.NewTicker(usageEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			refreshUsage(ctx)
+		}
+	}
+}
+
+// refreshUsage fetches the latest plan/usage and caches it. On any failure
+// (offline, logged out, server error) it leaves the last known value in
+// place rather than clearing it — a transient network blip shouldn't make
+// the warning flicker on and off.
+func refreshUsage(ctx context.Context) {
+	ks, err := keystore.Open()
+	if err != nil {
+		return
+	}
+	token, ok, _ := ks.Get(keystore.TokenKey(getRemote()))
+	if !ok {
+		return
+	}
+	status, err := api.GetAccountStatus(ctx, getRemote(), token)
+	if err != nil {
+		return
+	}
+	usageMu.Lock()
+	lastUsage = &status
+	usageMu.Unlock()
 }
 
 func collectAuthStatus() AuthStatus {

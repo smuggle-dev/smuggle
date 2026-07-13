@@ -4,6 +4,7 @@
 
 import { Pool } from "pg";
 import type {
+  Billing,
   DeviceApproveResult,
   DeviceAuth,
   DeviceTokenResult,
@@ -14,6 +15,7 @@ import type {
   WorkspaceMeta,
   WorkspaceMember,
 } from "./store";
+import { FREE_QUOTA_BYTES } from "./store";
 import { newToken, newUserId, newWorkspaceId } from "./store";
 
 export class PgStore implements MetaStore {
@@ -61,7 +63,15 @@ export class PgStore implements MetaStore {
        values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
       [id, u.email, u.username, u.pwSalt, u.pwHash, u.recoverySaltB64, u.recoveryPwSalt, u.recoveryPwHash, u.wrappedAccountKeyB64, u.publicKeyB64 ?? ""],
     );
-    return { id, ...u };
+    return {
+      id,
+      ...u,
+      plan: "free",
+      quotaBytes: FREE_QUOTA_BYTES,
+      creemCustomerId: null,
+      creemSubscriptionId: null,
+      subscriptionStatus: "none",
+    };
   }
 
   private mapUser(r: Record<string, string>): User {
@@ -76,6 +86,11 @@ export class PgStore implements MetaStore {
       recoveryPwHash: r.recovery_pw_hash,
       wrappedAccountKeyB64: r.wrapped_account_key_b64,
       publicKeyB64: r.public_key_b64 ?? "",
+      plan: r.plan ?? "free",
+      quotaBytes: r.quota_bytes != null ? Number(r.quota_bytes) : FREE_QUOTA_BYTES,
+      creemCustomerId: (r as { creem_customer_id?: string | null }).creem_customer_id ?? null,
+      creemSubscriptionId: (r as { creem_subscription_id?: string | null }).creem_subscription_id ?? null,
+      subscriptionStatus: (r as { subscription_status?: string }).subscription_status ?? "none",
     };
   }
   async getUserByEmail(email: string): Promise<User | null> {
@@ -98,6 +113,13 @@ export class PgStore implements MetaStore {
   }
   async setPublicKey(userId: string, publicKeyB64: string): Promise<void> {
     await this.q("update users set public_key_b64=$2 where id=$1", [userId, publicKeyB64]);
+  }
+  async updateBilling(userId: string, b: Billing): Promise<void> {
+    await this.q(
+      `update users set plan=$2, quota_bytes=$3, creem_customer_id=$4, creem_subscription_id=$5, subscription_status=$6
+       where id=$1`,
+      [userId, b.plan, b.quotaBytes, b.creemCustomerId, b.creemSubscriptionId, b.subscriptionStatus],
+    );
   }
 
   async createToken(userId: string): Promise<string> {
@@ -256,6 +278,26 @@ export class PgStore implements MetaStore {
       return null;
     }
   }
+
+  async hasBlobRecord(workspaceId: string, blobId: string): Promise<boolean> {
+    const rows = await this.q("select 1 from blob_sizes where workspace_id=$1 and blob_id=$2", [workspaceId, blobId]);
+    return rows.length > 0;
+  }
+  async recordBlobSize(workspaceId: string, blobId: string, size: number): Promise<void> {
+    await this.q(
+      "insert into blob_sizes(workspace_id, blob_id, size) values($1,$2,$3) on conflict(workspace_id, blob_id) do nothing",
+      [workspaceId, blobId, size],
+    );
+  }
+  async totalBytesUsedByOwner(ownerId: string): Promise<number> {
+    const rows = await this.q<{ total: string }>(
+      `select coalesce(sum(b.size), 0) as total
+       from blob_sizes b join workspaces w on w.id = b.workspace_id
+       where w.owner_id = $1`,
+      [ownerId],
+    );
+    return Number(rows[0]?.total ?? 0);
+  }
 }
 
 const SCHEMA = `
@@ -317,4 +359,19 @@ alter table users add column if not exists username text unique;
 alter table users add column if not exists public_key_b64 text not null default '';
 alter table workspaces add column if not exists name text not null default '';
 create unique index if not exists workspaces_owner_name_idx on workspaces(owner_id, name) where name <> '';
+
+-- billing (Creem)
+alter table users add column if not exists plan text not null default 'free';
+alter table users add column if not exists quota_bytes bigint not null default 1073741824;
+alter table users add column if not exists creem_customer_id text;
+alter table users add column if not exists creem_subscription_id text;
+alter table users add column if not exists subscription_status text not null default 'none';
+create table if not exists blob_sizes (
+  workspace_id text not null references workspaces(id) on delete cascade,
+  blob_id text not null,
+  size bigint not null,
+  created_at timestamptz not null default now(),
+  primary key (workspace_id, blob_id)
+);
+create index if not exists blob_sizes_workspace_idx on blob_sizes(workspace_id);
 `;

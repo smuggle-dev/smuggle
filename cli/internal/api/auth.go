@@ -221,6 +221,41 @@ func GetMe(ctx context.Context, baseURL, token string) (username, publicKeyB64 s
 	return out.Username, out.PublicKeyB64, nil
 }
 
+// AccountStatus is the authenticated user's plan and storage usage, as
+// reported by the server (ciphertext bytes only — the server can't see
+// plaintext content or sizes).
+type AccountStatus struct {
+	Plan       string
+	UsedBytes  int64
+	QuotaBytes int64
+}
+
+// GetAccountStatus fetches the authenticated user's plan and storage usage.
+func GetAccountStatus(ctx context.Context, baseURL, token string) (AccountStatus, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/me", nil)
+	if err != nil {
+		return AccountStatus{}, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := authHTTP.Do(req)
+	if err != nil {
+		return AccountStatus{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return AccountStatus{}, httpErr("get account status", resp)
+	}
+	var out struct {
+		Plan       string `json:"plan"`
+		UsedBytes  int64  `json:"used_bytes"`
+		QuotaBytes int64  `json:"quota_bytes"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return AccountStatus{}, err
+	}
+	return AccountStatus{Plan: out.Plan, UsedBytes: out.UsedBytes, QuotaBytes: out.QuotaBytes}, nil
+}
+
 // UpdateProfile updates the authenticated user's username and/or public key.
 func UpdateProfile(ctx context.Context, baseURL, token string, username, publicKeyB64 string) error {
 	body := map[string]string{}

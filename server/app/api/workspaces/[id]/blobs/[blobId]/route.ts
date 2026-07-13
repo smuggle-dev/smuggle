@@ -7,19 +7,32 @@ export const dynamic = "force-dynamic";
 // content. Idempotent: re-storing the same blob id is a harmless overwrite.
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string; blobId: string }> }) {
   const { id, blobId } = await params;
-  if (!(await requireWorkspaceAccess(req, id))) {
+  const ownerId = await requireWorkspaceAccess(req, id);
+  if (!ownerId) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   if (!VALID_BLOB_ID.test(blobId)) {
     return Response.json({ error: "invalid blob id" }, { status: 400 });
   }
   const buf = new Uint8Array(await req.arrayBuffer());
+
+  // Re-storing an already-known blob id is a harmless overwrite (see above)
+  // and never counts twice against the owner's storage quota.
+  if (!(await store().hasBlobRecord(id, blobId))) {
+    const [owner, used] = await Promise.all([store().getUserById(ownerId), store().totalBytesUsedByOwner(ownerId)]);
+    const quotaBytes = owner?.quotaBytes ?? 0;
+    if (used + buf.byteLength > quotaBytes) {
+      return Response.json({ error: "storage quota exceeded" }, { status: 402 });
+    }
+  }
+
   try {
     await store().putBlob(id, blobId, buf);
   } catch (e) {
     console.error("putBlob failed:", e);
     return Response.json({ error: "blob store error" }, { status: 500 });
   }
+  await store().recordBlobSize(id, blobId, buf.byteLength);
   return Response.json({ ok: true });
 }
 

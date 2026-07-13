@@ -35,9 +35,17 @@ export async function currentUserId(): Promise<string | null> {
 }
 
 // currentUser returns the logged-in user's public fields, or null.
-export async function currentUser(): Promise<{ id: string; email: string; username: string } | null> {
+export async function currentUser(): Promise<{
+  id: string;
+  email: string;
+  username: string;
+  plan: string;
+  quotaBytes: number;
+} | null> {
   const id = await currentUserId();
   if (!id) return null;
   const user = await store().getUserById(id);
-  return user ? { id: user.id, email: user.email, username: user.username ?? "" } : null;
+  return user
+    ? { id: user.id, email: user.email, username: user.username ?? "", plan: user.plan, quotaBytes: user.quotaBytes }
+    : null;
 }

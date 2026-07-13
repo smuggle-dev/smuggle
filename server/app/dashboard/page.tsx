@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/session";
 import { store } from "@/lib/store";
+import { isPlanSlug, QUOTA_WARNING_RATIO } from "@/lib/plans";
 import LogoutButton from "../components/LogoutButton";
 import WorkspaceList from "../components/WorkspaceList";
+import BillingSection from "../components/BillingSection";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,7 @@ export default async function Dashboard() {
   ).filter((w): w is { id: string; name: string } => w !== null);
 
   const username = user.username || user.email.split("@")[0];
+  const usedBytes = await store().totalBytesUsedByOwner(user.id);
 
   return (
     <main className="container">
@@ -35,6 +38,13 @@ export default async function Dashboard() {
         </div>
         <LogoutButton />
       </div>
+
+      <BillingSection
+        plan={isPlanSlug(user.plan) ? user.plan : "free"}
+        usedBytes={usedBytes}
+        quotaBytes={user.quotaBytes}
+        quotaWarningRatio={QUOTA_WARNING_RATIO}
+      />
 
       <WorkspaceList workspaces={workspaces} username={username} />
 
