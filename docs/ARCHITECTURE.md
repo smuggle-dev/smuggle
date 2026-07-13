@@ -9,8 +9,8 @@ numbers, and nothing else.
 ┌── Machine A ──────────┐         ┌── Backend (Next.js) ────────┐         ┌── Machine B ──────────┐
 │ smuggle CLI / daemon   │         │  /api/workspaces            │         │ smuggle CLI / daemon   │
 │  fsnotify → scan      │  HTTPS  │  - meta (salt, token)       │  HTTPS  │  poll → pull          │
-│  hash → encrypt → PUT │ ──────► │  - encrypted blobs          │ ◄────── │  decrypt → write disk │
-│  encrypt manifest     │         │  - encrypted manifests (vN) │         │                       │
+│  hash → encrypt → PUT  │ ──────► │  - encrypted blobs          │ ◄────── │  decrypt → write disk │
+│  encrypt manifest      │         │  - encrypted manifests (vN) │         │                       │
 └───────────────────────┘         └─────────────────────────────┘         └───────────────────────┘
 ```
 
@@ -90,15 +90,15 @@ Next.js route handlers over a `Store` interface:
 - `POST /api/auth/device` · `/device/token` · `/device/approve` → device flow
 - `POST /api/workspaces` → create (stores ownerId, salt, wrapped key) → `{id}`
 - `GET  /api/workspaces/:id` → public salt + wrapped key (owner only)
-- `GET/POST /api/workspaces/:id/manifest` → latest / append-with-parent-version
+- `GET/POST  /api/workspaces/:id/manifest` → latest / append-with-parent-version
 - `GET/PUT  /api/workspaces/:id/blobs/:blobId` → encrypted content
 
 Passwords are scrypt-hashed. Access is authorized per request by access token →
 user → workspace ownership.
 
 The MVP `Store` is a filesystem adapter (`lib/store.ts`), suitable for local dev
-and self-hosting. The same interface is the seam for the production Vercel Blob +
-Neon Postgres adapter and for bring-your-own S3/R2/GCS buckets.
+and self-hosting. The production target uses Neon (Postgres) for metadata and
+an S3-compatible store (e.g. Cloudflare R2) for blobs.
 
 ## Trust boundary
 
