@@ -22,11 +22,22 @@ func X25519KeypairFromAccountKey(accountKey []byte) (pubKey, privKey []byte, err
 	return pubKey, privKey, nil
 }
 
-// SealForRecipient encrypts plaintext (typically a workspace data key) for a
-// recipient's X25519 public key using ECIES: generate ephemeral keypair →
-// X25519 ECDH → HKDF wrap key → AES-256-GCM seal.
-// Output is ephemeralPub||sealed.
-func SealForRecipient(recipientPubKey, plaintext []byte) ([]byte, error) {
+// InviteInfo domain-separates workspace-invite ECIES from other uses (e.g.
+// device linking) — a ciphertext sealed under one info string cannot be
+// mistaken for or decrypted as the other, even though the same recipient
+// key material may be reused across contexts.
+const InviteInfo = "smuggle-invite-v1"
+
+// DeviceLinkInfo domain-separates the device-linking account-key handoff
+// (see internal/devicelink) from workspace invites above.
+const DeviceLinkInfo = "smuggle-devicelink-v1"
+
+// SealForRecipient encrypts plaintext for a recipient's X25519 public key
+// using ECIES: generate ephemeral keypair → X25519 ECDH → HKDF wrap key →
+// AES-256-GCM seal. Output is ephemeralPub||sealed. info domain-separates
+// the HKDF derivation per use case (see e.g. InviteInfo) — callers in
+// different contexts must use different info strings.
+func SealForRecipient(recipientPubKey, plaintext []byte, info string) ([]byte, error) {
 	if len(recipientPubKey) != 32 {
 		return nil, fmt.Errorf("recipient public key must be 32 bytes")
 	}
@@ -43,7 +54,7 @@ func SealForRecipient(recipientPubKey, plaintext []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ECDH: %w", err)
 	}
-	wrapKey := hkdfExpand(shared, "smuggle-invite-v1")
+	wrapKey := hkdfExpand(shared, info)
 	sealed, err := Seal(wrapKey, plaintext)
 	if err != nil {
 		return nil, err
@@ -52,8 +63,8 @@ func SealForRecipient(recipientPubKey, plaintext []byte) ([]byte, error) {
 }
 
 // OpenFromSender decrypts a blob produced by SealForRecipient using the
-// recipient's X25519 private key.
-func OpenFromSender(myPrivKey, ciphertext []byte) ([]byte, error) {
+// recipient's X25519 private key. info must match what the sender used.
+func OpenFromSender(myPrivKey, ciphertext []byte, info string) ([]byte, error) {
 	if len(myPrivKey) != 32 {
 		return nil, fmt.Errorf("private key must be 32 bytes")
 	}
@@ -66,6 +77,6 @@ func OpenFromSender(myPrivKey, ciphertext []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ECDH: %w", err)
 	}
-	wrapKey := hkdfExpand(shared, "smuggle-invite-v1")
+	wrapKey := hkdfExpand(shared, info)
 	return Open(wrapKey, sealed)
 }

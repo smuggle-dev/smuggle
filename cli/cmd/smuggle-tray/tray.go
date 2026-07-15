@@ -13,6 +13,7 @@ import (
 	"github.com/smuggle-dev/smuggle/internal/agent"
 	"github.com/smuggle-dev/smuggle/internal/api"
 	"github.com/smuggle-dev/smuggle/internal/deviceauth"
+	"github.com/smuggle-dev/smuggle/internal/devicelink"
 	"github.com/smuggle-dev/smuggle/internal/registry"
 	"github.com/smuggle-dev/smuggle/internal/session"
 )
@@ -25,12 +26,14 @@ type wsSlot struct {
 }
 
 var (
-	mAuth      *systray.MenuItem
-	mLogin     *systray.MenuItem
-	mUnlock    *systray.MenuItem
-	mLogout    *systray.MenuItem
-	mUsage     *systray.MenuItem
-	mSyncAll   *systray.MenuItem
+	mAuth        *systray.MenuItem
+	mLogin       *systray.MenuItem
+	mUnlock      *systray.MenuItem
+	mLinkDevice  *systray.MenuItem
+	mLogout      *systray.MenuItem
+	mUsage       *systray.MenuItem
+	mApproveLink *systray.MenuItem
+	mSyncAll     *systray.MenuItem
 	mLoginItem *systray.MenuItem
 	mQuit      *systray.MenuItem
 	slots      [maxWorkspaces]wsSlot
@@ -57,13 +60,18 @@ func onReady() {
 	// Auth actions — shown/hidden by update() based on login/unlock state.
 	mLogin = systray.AddMenuItem("Log in…", "Authenticate this device in your browser")
 	mUnlock = systray.AddMenuItem("Unlock…", "Unlock decryption with your recovery key")
+	mLinkDevice = systray.AddMenuItem("Link another device…", "Get the account key from an already-unlocked device instead")
 	mLogout = systray.AddMenuItem("Log out", "Remove this device's token")
 	mLogin.Hide()
 	mUnlock.Hide()
+	mLinkDevice.Hide()
 	mLogout.Hide()
 
 	mUsage = systray.AddMenuItem("", "Open storage & billing")
 	mUsage.Hide()
+
+	mApproveLink = systray.AddMenuItem("", "Approve a pending device-link request")
+	mApproveLink.Hide()
 
 	systray.AddSeparator()
 
@@ -99,6 +107,7 @@ func onReady() {
 
 	go pollLoop()
 	go usagePollLoop(agentCtx)
+	go pendingLinkPollLoop(agentCtx)
 	go func() {
 		for {
 			select {
@@ -106,6 +115,10 @@ func onReady() {
 				go handleLogin()
 			case <-mUnlock.ClickedCh:
 				go handleUnlock()
+			case <-mLinkDevice.ClickedCh:
+				go handleLinkDevice()
+			case <-mApproveLink.ClickedCh:
+				go handleApproveLink()
 			case <-mLogout.ClickedCh:
 				go handleLogout()
 			case <-mUsage.ClickedCh:
@@ -152,22 +165,36 @@ func update() {
 			}
 			mAuth.SetTitle("Logged in")
 			mUnlock.Hide()
+			mLinkDevice.Hide()
 		} else {
-			// Authenticated but decryption still locked (needs recovery key).
+			// Authenticated but decryption still locked (needs recovery key,
+			// or another already-unlocked device can hand it over instead).
 			systray.SetIcon(iconBytes("warn"))
 			mAuth.SetTitle("Logged in — unlock to decrypt")
 			mUnlock.Show()
+			mLinkDevice.Show()
 		}
 	} else {
 		systray.SetIcon(iconBytes("error"))
 		mAuth.SetTitle("Not logged in")
 		mLogin.Show()
 		mUnlock.Hide()
+		mLinkDevice.Hide()
 		mLogout.Hide()
 	}
 
 	updateUsage(s.Usage, nearQuota)
+	updateApproveLink(s.PendingLink)
 	updateSlots(s.Workspaces)
+}
+
+func updateApproveLink(link *devicelink.PendingLink) {
+	if link == nil {
+		mApproveLink.Hide()
+		return
+	}
+	mApproveLink.SetTitle(fmt.Sprintf("Approve device link (%s)…", link.Fingerprint))
+	mApproveLink.Show()
 }
 
 func updateUsage(usage *api.AccountStatus, nearQuota bool) {

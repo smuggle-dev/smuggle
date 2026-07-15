@@ -85,6 +85,28 @@ export type DeviceTokenResult =
   | { token: string }
   | { status: "authorization_pending" | "expired" | "access_denied" };
 
+// A pending device-link request: an already-unlocked device seals this
+// account's account key to a brand-new device's one-off X25519 public key,
+// so the new device can skip typing the recovery key. Unlike DeviceAuth
+// above, both sides here are already authenticated as the *same* user (via
+// their own Bearer tokens) — the id doesn't need to be a guarded secret,
+// authorization is just "does the caller's userId match this record's."
+// The security-critical step (comparing a fingerprint of ephemeralPubB64
+// out of band) happens entirely client-side; the server only ever relays
+// public keys and ciphertext.
+export interface DeviceLink {
+  id: string;
+  userId: string;
+  ephemeralPubB64: string; // new device's one-off X25519 public key
+  sealedKeyB64: string | null; // account key sealed to ephemeralPubB64, set on approval
+  status: "pending" | "approved";
+  createdAt: number; // epoch ms
+  expiresAt: number; // epoch ms
+}
+export type DeviceLinkConsumeResult =
+  | { sealedKeyB64: string }
+  | { status: "pending" | "expired" | "not_found" };
+
 export interface MetaStore {
   createUser(u: NewUser): Promise<User>;
   getUserByEmail(email: string): Promise<User | null>;
@@ -102,6 +124,11 @@ export interface MetaStore {
   createDeviceAuth(rec: DeviceAuth): Promise<void>; // throws on userCode collision
   approveDeviceAuth(userCode: string, userId: string, token: string): Promise<DeviceApproveResult>;
   consumeDeviceToken(deviceCode: string): Promise<DeviceTokenResult>; // one-time on success
+
+  createDeviceLink(rec: DeviceLink): Promise<void>;
+  listPendingDeviceLinks(userId: string): Promise<DeviceLink[]>; // excludes expired
+  approveDeviceLink(id: string, userId: string, sealedKeyB64: string): Promise<boolean>; // false if not found/wrong owner/not pending/expired
+  consumeDeviceLink(id: string, userId: string): Promise<DeviceLinkConsumeResult>; // one-time on success
 
   createWorkspace(meta: WorkspaceMeta): Promise<string>;
   deleteWorkspace(id: string): Promise<void>;
@@ -146,6 +173,12 @@ export function newToken() {
 export function newDeviceCode() {
   return crypto.randomBytes(32).toString("base64url");
 }
+export function newDeviceLinkId() {
+  return "dl_" + crypto.randomBytes(9).toString("hex");
+}
+export const VALID_DEVICE_LINK_ID = /^dl_[a-f0-9]{18}$/;
+// A raw X25519 public key, base64-encoded (32 bytes -> 44 chars w/ padding).
+export const VALID_X25519_PUB_B64 = /^[A-Za-z0-9+/]{42,44}={0,2}$/;
 // Unambiguous human alphabet for device user-codes: no 0/O/1/I and no vowels.
 const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXYZ23456789";
 export const VALID_USER_CODE = /^[BCDFGHJKLMNPQRSTVWXYZ23456789]{8}$/;
@@ -326,6 +359,49 @@ export class FsStore implements Store {
     return { status: "authorization_pending" };
   }
 
+  async createDeviceLink(rec: DeviceLink): Promise<void> {
+    await this.writeJSON(this.p("device-links", `${rec.id}.json`), rec, true);
+  }
+  async listPendingDeviceLinks(userId: string): Promise<DeviceLink[]> {
+    let files: string[];
+    try {
+      files = await fs.readdir(this.p("device-links"));
+    } catch {
+      return [];
+    }
+    const now = Date.now();
+    const out: DeviceLink[] = [];
+    for (const f of files) {
+      if (!f.endsWith(".json")) continue;
+      const rec = await this.readJSON<DeviceLink>(this.p("device-links", f));
+      if (rec && rec.userId === userId && rec.status === "pending" && rec.expiresAt > now) out.push(rec);
+    }
+    return out;
+  }
+  async approveDeviceLink(id: string, userId: string, sealedKeyB64: string): Promise<boolean> {
+    if (!VALID_DEVICE_LINK_ID.test(id)) return false;
+    const rec = await this.readJSON<DeviceLink>(this.p("device-links", `${id}.json`));
+    if (!rec || rec.userId !== userId || rec.status !== "pending" || rec.expiresAt <= Date.now()) return false;
+    rec.status = "approved";
+    rec.sealedKeyB64 = sealedKeyB64;
+    await this.writeJSON(this.p("device-links", `${id}.json`), rec);
+    return true;
+  }
+  async consumeDeviceLink(id: string, userId: string): Promise<DeviceLinkConsumeResult> {
+    if (!VALID_DEVICE_LINK_ID.test(id)) return { status: "not_found" };
+    const rec = await this.readJSON<DeviceLink>(this.p("device-links", `${id}.json`));
+    if (!rec || rec.userId !== userId) return { status: "not_found" };
+    if (rec.expiresAt <= Date.now()) {
+      await fs.rm(this.p("device-links", `${id}.json`), { force: true });
+      return { status: "expired" };
+    }
+    if (rec.status === "approved" && rec.sealedKeyB64) {
+      await fs.rm(this.p("device-links", `${id}.json`), { force: true }); // one-time use
+      return { sealedKeyB64: rec.sealedKeyB64 };
+    }
+    return { status: "pending" };
+  }
+
   async createWorkspace(meta: WorkspaceMeta): Promise<string> {
     const id = newWorkspaceId();
     await fs.mkdir(this.p("workspaces", id, "blobs"), { recursive: true });
@@ -504,6 +580,10 @@ export class CompositeStore implements Store {
   createDeviceAuth: MetaStore["createDeviceAuth"] = (...a) => this.meta.createDeviceAuth(...a);
   approveDeviceAuth: MetaStore["approveDeviceAuth"] = (...a) => this.meta.approveDeviceAuth(...a);
   consumeDeviceToken: MetaStore["consumeDeviceToken"] = (...a) => this.meta.consumeDeviceToken(...a);
+  createDeviceLink: MetaStore["createDeviceLink"] = (...a) => this.meta.createDeviceLink(...a);
+  listPendingDeviceLinks: MetaStore["listPendingDeviceLinks"] = (...a) => this.meta.listPendingDeviceLinks(...a);
+  approveDeviceLink: MetaStore["approveDeviceLink"] = (...a) => this.meta.approveDeviceLink(...a);
+  consumeDeviceLink: MetaStore["consumeDeviceLink"] = (...a) => this.meta.consumeDeviceLink(...a);
   createWorkspace: MetaStore["createWorkspace"] = (...a) => this.meta.createWorkspace(...a);
   deleteWorkspace: MetaStore["deleteWorkspace"] = (...a) => this.meta.deleteWorkspace(...a);
   getMeta: MetaStore["getMeta"] = (...a) => this.meta.getMeta(...a);

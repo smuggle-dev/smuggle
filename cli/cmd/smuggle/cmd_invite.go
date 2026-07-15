@@ -74,7 +74,7 @@ The workspace must be open (data key cached) on this device. Run
 			}
 
 			// ECIES-seal the data key for the recipient.
-			wrappedForRecipient, err := crypto.SealForRecipient(recipientPubKey, dataKey)
+			wrappedForRecipient, err := crypto.SealForRecipient(recipientPubKey, dataKey, crypto.InviteInfo)
 			if err != nil {
 				return fmt.Errorf("encrypting data key for recipient: %w", err)
 			}

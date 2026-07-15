@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/devicelink"
 	"github.com/smuggle-dev/smuggle/internal/index"
 	"github.com/smuggle-dev/smuggle/internal/keystore"
 	"github.com/smuggle-dev/smuggle/internal/registry"
@@ -35,16 +36,18 @@ func (ws WorkspaceStatus) SyncSummary() string {
 }
 
 type AppStatus struct {
-	Auth       AuthStatus
-	Workspaces []WorkspaceStatus
-	Usage      *api.AccountStatus // nil until the first successful poll
+	Auth        AuthStatus
+	Workspaces  []WorkspaceStatus
+	Usage       *api.AccountStatus       // nil until the first successful poll
+	PendingLink *devicelink.PendingLink // a device-link request awaiting our approval, if any
 }
 
 func collectStatus() AppStatus {
 	return AppStatus{
-		Auth:       collectAuthStatus(),
-		Workspaces: collectWorkspaces(),
-		Usage:      currentUsage(),
+		Auth:        collectAuthStatus(),
+		Workspaces:  collectWorkspaces(),
+		Usage:       currentUsage(),
+		PendingLink: currentPendingLink(),
 	}
 }
 
@@ -103,6 +106,62 @@ func refreshUsage(ctx context.Context) {
 	usageMu.Lock()
 	lastUsage = &status
 	usageMu.Unlock()
+}
+
+// Pending device-link requests are polled on the same slow cadence as usage,
+// and only when this device is itself unlocked — a locked device has no
+// account key to approve with, so there's nothing useful to check for.
+var (
+	pendingLinkMu sync.Mutex
+	lastPending   *devicelink.PendingLink
+)
+
+func currentPendingLink() *devicelink.PendingLink {
+	pendingLinkMu.Lock()
+	defer pendingLinkMu.Unlock()
+	return lastPending
+}
+
+func pendingLinkPollLoop(ctx context.Context) {
+	refreshPendingLink(ctx)
+	ticker := time.NewTicker(usageEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			refreshPendingLink(ctx)
+		}
+	}
+}
+
+func refreshPendingLink(ctx context.Context) {
+	ks, err := keystore.Open()
+	if err != nil {
+		return
+	}
+	token, ok, _ := ks.Get(keystore.TokenKey(getRemote()))
+	if !ok {
+		return
+	}
+	if _, unlocked, _ := ks.Get(keystore.AccountKeyKey(getRemote())); !unlocked {
+		pendingLinkMu.Lock()
+		lastPending = nil
+		pendingLinkMu.Unlock()
+		return
+	}
+	links, err := devicelink.ListPending(ctx, getRemote(), token)
+	if err != nil {
+		return // leave last known value in place — transient network blip
+	}
+	pendingLinkMu.Lock()
+	if len(links) > 0 {
+		lastPending = &links[0]
+	} else {
+		lastPending = nil
+	}
+	pendingLinkMu.Unlock()
 }
 
 func collectAuthStatus() AuthStatus {

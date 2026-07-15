@@ -118,7 +118,7 @@ func resolveDataKey(ks keystore.Store, client *api.Client, remote, workspaceID s
 		if err != nil {
 			return nil, err
 		}
-		dataKey, err = crypto.OpenFromSender(privKey, wrapped)
+		dataKey, err = crypto.OpenFromSender(privKey, wrapped, crypto.InviteInfo)
 		if err != nil {
 			return nil, fmt.Errorf("unwrapping workspace key (ECIES): %w", err)
 		}

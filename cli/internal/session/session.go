@@ -87,6 +87,14 @@ func UnlockWithKey(ctx context.Context, remote, recoveryKey string) error {
 	if err != nil {
 		return fmt.Errorf("wrong recovery key")
 	}
+	return CacheAccountKey(ctx, remote, token, accountKey)
+}
+
+// CacheAccountKey caches an already-unwrapped account key for a server (the
+// tail end of unlocking, shared by UnlockWithKey and internal/devicelink's
+// new-device flow) and best-effort uploads the X25519 public key derived
+// from it, so this device can receive workspace invites.
+func CacheAccountKey(ctx context.Context, remote, token string, accountKey []byte) error {
 	ks, err := keystore.Open()
 	if err != nil {
 		return err

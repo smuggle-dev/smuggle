@@ -37,7 +37,7 @@ func rootCmd() *cobra.Command {
 		SilenceErrors: true,
 	}
 	root.AddCommand(
-		loginCmd(), logoutCmd(), unlockCmd(), recoverCmd(),
+		loginCmd(), logoutCmd(), unlockCmd(), recoverCmd(), deviceCmd(),
 		initCmd(), cloneCmd(), syncCmd(), daemonCmd(), statusCmd(),
 		serviceCmd(),
 		inviteCmd(), revokeCmd(), membersCmd(),

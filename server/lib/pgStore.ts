@@ -7,6 +7,8 @@ import type {
   Billing,
   DeviceApproveResult,
   DeviceAuth,
+  DeviceLink,
+  DeviceLinkConsumeResult,
   DeviceTokenResult,
   MetaStore,
   NewCredentials,
@@ -177,6 +179,68 @@ export class PgStore implements MetaStore {
       return { status: "access_denied" };
     }
     return { status: "authorization_pending" };
+  }
+
+  async createDeviceLink(rec: DeviceLink): Promise<void> {
+    await this.q(
+      `insert into device_links(id,user_id,ephemeral_pub_b64,sealed_key_b64,status,created_at,expires_at)
+       values($1,$2,$3,$4,$5,to_timestamp($6/1000.0),to_timestamp($7/1000.0))`,
+      [rec.id, rec.userId, rec.ephemeralPubB64, rec.sealedKeyB64, rec.status, rec.createdAt, rec.expiresAt],
+    );
+  }
+  async listPendingDeviceLinks(userId: string): Promise<DeviceLink[]> {
+    const rows = await this.q<{
+      id: string;
+      user_id: string;
+      ephemeral_pub_b64: string;
+      sealed_key_b64: string | null;
+      status: string;
+      created_at: Date;
+      expires_at: Date;
+    }>(
+      `select id, user_id, ephemeral_pub_b64, sealed_key_b64, status, created_at, expires_at
+       from device_links where user_id=$1 and status='pending' and expires_at > now()`,
+      [userId],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      ephemeralPubB64: r.ephemeral_pub_b64,
+      sealedKeyB64: r.sealed_key_b64,
+      status: r.status as DeviceLink["status"],
+      createdAt: new Date(r.created_at).getTime(),
+      expiresAt: new Date(r.expires_at).getTime(),
+    }));
+  }
+  async approveDeviceLink(id: string, userId: string, sealedKeyB64: string): Promise<boolean> {
+    const rows = await this.q<{ id: string }>(
+      `update device_links set status='approved', sealed_key_b64=$3
+       where id=$1 and user_id=$2 and status='pending' and expires_at > now() returning id`,
+      [id, userId, sealedKeyB64],
+    );
+    return rows.length > 0;
+  }
+  async consumeDeviceLink(id: string, userId: string): Promise<DeviceLinkConsumeResult> {
+    // Atomic: only an approved, unexpired row owned by this caller yields its
+    // sealed key, exactly once.
+    const del = await this.q<{ sealed_key_b64: string | null }>(
+      `delete from device_links
+       where id=$1 and user_id=$2 and status='approved' and expires_at > now()
+       returning sealed_key_b64`,
+      [id, userId],
+    );
+    if (del[0]?.sealed_key_b64) return { sealedKeyB64: del[0].sealed_key_b64 };
+    const rows = await this.q<{ expired: boolean }>(
+      "select (expires_at <= now()) as expired from device_links where id=$1 and user_id=$2",
+      [id, userId],
+    );
+    const r = rows[0];
+    if (!r) return { status: "not_found" };
+    if (r.expired) {
+      await this.q("delete from device_links where id=$1 and user_id=$2", [id, userId]);
+      return { status: "expired" };
+    }
+    return { status: "pending" };
   }
 
   async createWorkspace(meta: WorkspaceMeta): Promise<string> {
@@ -374,4 +438,17 @@ create table if not exists blob_sizes (
   primary key (workspace_id, blob_id)
 );
 create index if not exists blob_sizes_workspace_idx on blob_sizes(workspace_id);
+
+-- device linking (hand off the account key to a new device without the
+-- recovery key; see internal/devicelink client-side)
+create table if not exists device_links (
+  id text primary key,
+  user_id text not null references users(id) on delete cascade,
+  ephemeral_pub_b64 text not null,
+  sealed_key_b64 text,
+  status text not null default 'pending',
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index if not exists device_links_user_idx on device_links(user_id);
 `;
