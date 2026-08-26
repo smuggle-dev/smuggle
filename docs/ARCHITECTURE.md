@@ -25,8 +25,37 @@ Deliberately separate, with **two distinct secrets**:
 - **Encryption = your recovery key.** A random per-user **account key** is wrapped
   by a **256-bit recovery key** (Argon2id → wrap key) and stored on the server,
   which can't unwrap it. Each workspace's random **data key** is wrapped by the
-  account key. A new device logs in (password) then runs `smuggle unlock` once,
-  pasting the recovery key to unwrap + cache the account key.
+  account key. A new device logs in (password) then either runs `smuggle
+  unlock` once, pasting the recovery key to unwrap + cache the account key, or
+  links against an already-unlocked device (below) to get the account key
+  without retyping it.
+
+### Device linking (`cli/internal/devicelink`)
+
+An alternative to typing the recovery key on every device: an already-unlocked
+device hands its account key to a brand-new one over a channel the server can
+only relay, not read.
+
+1. **New device** (`smuggle device link`) generates a one-off X25519 keypair
+   and registers the public half with the server, showing a verification code
+   derived from it.
+2. **Trusted device** (`smuggle device approve`) fetches the pending
+   request's public key and computes the *same* fingerprint independently,
+   locally, from the raw key bytes — never trusting a server-supplied string.
+3. A human confirms both codes match, then the trusted device seals the
+   account key to that public key (ECIES, domain-separated from workspace
+   invites) and uploads only the sealed blob.
+4. The new device polls, receives the sealed blob, and unseals it with its
+   ephemeral private key (which never left that process).
+
+The fingerprint check is the security-critical step: the server relays public
+keys between the two devices, so a compromised/malicious server could try to
+substitute its own key mid-relay and get the account key sealed to an
+attacker instead. Computing the fingerprint independently on both ends from
+the raw key bytes — rather than trusting a label the server sends — is what
+catches that substitution before approval. The recovery key remains the
+disaster-recovery fallback (and the only option for the very first device,
+since there's nothing yet to link against).
 
 This split means: a database breach exposes only scrypt(password) [useless for
 decryption] and the recovery-wrapped account key [protected by 256 bits, not

@@ -14,6 +14,10 @@ so the deferred work is cheap to add.
 - Zero-knowledge Next.js backend with a filesystem storage adapter
 - Unit + in-process integration tests + a full e2e script
 - **Team collaboration:** Invites (via ECIES key wrapping), workspace members, and revocation.
+- **Device linking:** unlock a new device from an already-unlocked one
+  (`smuggle device link` / `device approve`, server-relayed but end-to-end
+  sealed, human-verified fingerprint) — the recovery key remains the
+  disaster-recovery fallback.
 
 ## Deferred
 

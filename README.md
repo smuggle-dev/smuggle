@@ -43,6 +43,20 @@ smuggle daemon -C ~/my-important-project
 smuggle service install
 ```
 
+### 4. Add another machine
+Typing your recovery key on every machine gets old — after the first device,
+link new ones from an already-unlocked one instead:
+```bash
+# On the new machine, after `smuggle login`:
+smuggle device link
+
+# On an already-unlocked machine, once the codes above match:
+smuggle device approve
+```
+Both sides show a short verification code; confirm they match before
+approving. The recovery key still works everywhere and remains your fallback
+if no other device is unlocked.
+
 ---
 
 ## 🔐 Zero-Knowledge by Design
@@ -51,6 +65,7 @@ All encryption happens on **your device**. The server stores **only ciphertext**
 
 - **Two Separate Secrets:** Your **password** logs you in (standard account auth). Your files are encrypted under a random account key that is wrapped by a **256-bit recovery key**.
 - **No Password Dependency:** Because encryption is tied to the recovery key (not your password), a weak password or a server breach cannot expose your files. Changing your password does not affect your encryption.
+- **Unlocking new devices:** the recovery key always works, on any device. For convenience, an already-unlocked device can also hand its account key to a new one directly (`smuggle device link` / `device approve`) over a channel the server only relays, never reads — a human-verified fingerprint on both ends stops a compromised server from substituting its own key mid-handoff.
 - **True E2EE:** The server is a "blind" storage provider. It can authenticate you but cannot decrypt your data.
 
 ---
