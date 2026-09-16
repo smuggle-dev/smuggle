@@ -34,16 +34,21 @@ export function createStatusTray(getClient: () => Promise<RpcClient>, onOpen: ()
 
   const tray = new Tray(iconPath(color));
   tray.setToolTip("smuggle");
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Open smuggle", click: onOpen },
-      { type: "separator" },
-      { label: "Docs", click: () => shell.openExternal(DOCS_URL) },
-      { type: "separator" },
-      { label: "Quit smuggle", click: onQuit },
-    ]),
-  );
+
+  // Deliberately not tray.setContextMenu(): on macOS that menu also pops up
+  // on a plain left-click, which would make left-click show the menu instead
+  // of opening the window. Wiring click/right-click ourselves and popping
+  // the menu up only for the latter keeps the two clicks doing one thing
+  // each — left opens the app, right shows the menu.
+  const menu = Menu.buildFromTemplate([
+    { label: "Open smuggle", click: onOpen },
+    { type: "separator" },
+    { label: "Docs", click: () => shell.openExternal(DOCS_URL) },
+    { type: "separator" },
+    { label: "Quit smuggle", click: onQuit },
+  ]);
   tray.on("click", onOpen);
+  tray.on("right-click", () => tray.popUpContextMenu(menu));
 
   function applyIcon(): void {
     tray.setImage(iconPath(color));
