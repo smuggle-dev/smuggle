@@ -1,8 +1,10 @@
 // Package index manages a workspace's local state directory (.smuggledata):
 //
-//   - state.json — machine state: the public KDF salt, this device's id, and
-//     the auth token. (The encryption key is never persisted; it is derived
-//     from the passphrase at runtime.)
+//   - state.json — machine state: which workspace this directory is
+//     (workspace_id) and this device's random per-workspace id (device),
+//     stamped onto a manifest as "last writer" attribution whenever this
+//     device pushes a change. No secrets: the account token and data key
+//     live in the OS keychain (see internal/keystore), not here.
 //   - base.json.gz — the last-synced manifest, used as the common ancestor
 //     for three-way conflict detection, gzip-compressed. It's the one file
 //     here whose size scales with the workspace (one entry per file), and
