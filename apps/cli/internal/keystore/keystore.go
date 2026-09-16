@@ -56,7 +56,10 @@ func DataKeyKey(workspaceID string) string { return "dk@" + workspaceID }
 type keyringStore struct{ ring keyring.Keyring }
 
 func (s *keyringStore) Set(key, value string) error {
-	return s.ring.Set(keyring.Item{Key: key, Data: []byte(value)})
+	// Label shows up verbatim in the macOS "wants to use your confidential
+	// information stored in ..." access prompt — leaving it unset renders
+	// as an empty, unhelpful "" there.
+	return s.ring.Set(keyring.Item{Key: key, Data: []byte(value), Label: "smuggle: " + key})
 }
 
 func (s *keyringStore) Get(key string) (string, bool, error) {
