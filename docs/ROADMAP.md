@@ -65,9 +65,11 @@ is shown).
   `internal/workspace/lifecycle.go` so the CLI and the socket API share one
   implementation instead of two that can drift (as the HKDF label mismatch
   above did). Windows support (named pipes) is stubbed, not implemented.
-- **Phase B — Electron shell + onboarding.** Scaffold the app, wire it to the
-  sidecar, build register/login/recovery-key-display/unlock/device-link as
-  real UI screens.
+- 🚧 **Phase B — Electron shell + onboarding.** `apps/gui` (Electron + Vite +
+  React) scaffolded and wired end-to-end to the sidecar — verified live
+  against both a running and a cold-start (nothing installed) daemon. Still
+  to build: register/login/recovery-key-display/unlock/device-link as real
+  UI screens; currently just a proof-of-pipeline status view.
 - **Phase C — core app screens.** Workspace list, sync status/history, member
   management, settings, native billing.
 - **Phase D — packaging & release.** electron-builder, codesigning +
