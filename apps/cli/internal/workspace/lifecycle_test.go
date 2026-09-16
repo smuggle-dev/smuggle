@@ -122,6 +122,9 @@ func TestInitRegistersAndSyncsAFreshWorkspace(t *testing.T) {
 	if ws.State.WorkspaceID != "wsp_test123" {
 		t.Fatalf("unexpected workspace id: %q", ws.State.WorkspaceID)
 	}
+	if ws.Cfg.Name != "my-project" {
+		t.Fatalf("expected the workspace name to be persisted locally, got %q", ws.Cfg.Name)
+	}
 	if res == nil {
 		t.Fatal("expected a sync result")
 	}

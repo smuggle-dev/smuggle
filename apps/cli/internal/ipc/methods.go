@@ -223,7 +223,11 @@ func RegisterWorkspaceMethods(s *Server) {
 type workspaceInfo struct {
 	Dir         string `json:"dir"`
 	WorkspaceID string `json:"workspaceId,omitempty"`
-	Remote      string `json:"remote,omitempty"`
+	// Name is empty for a workspace cloned by raw ID rather than by
+	// "owner/name" slug (see config.Config.Name) — callers should fall back
+	// to WorkspaceID or Dir for display in that case.
+	Name   string `json:"name,omitempty"`
+	Remote string `json:"remote,omitempty"`
 	// Locked reflects actual access state — no data key cached for this
 	// workspace on this device yet (pending `smuggle unlock`), or its local
 	// config couldn't even be read. It does NOT mean "the daemon hasn't
@@ -255,6 +259,7 @@ func handleWorkspaceList(_ context.Context, _ json.RawMessage) (any, error) {
 			continue
 		}
 		info.WorkspaceID = cfg.WorkspaceID
+		info.Name = cfg.Name
 		info.Remote = cfg.Remote
 		if _, ok, _ := ks.Get(keystore.DataKeyKey(cfg.WorkspaceID)); !ok {
 			info.Locked = true

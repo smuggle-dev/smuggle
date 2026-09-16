@@ -70,6 +70,7 @@ func Init(ctx context.Context, remote, name, dir string) (*Workspace, *sync.Resu
 
 	cfg := &config.Config{
 		WorkspaceID: wsID,
+		Name:        name,
 		Remote:      remote,
 		Ignore:      []string{},
 		LocalOnly:   []string{},
@@ -132,8 +133,10 @@ func Clone(ctx context.Context, remote, wsIDOrSlug, dir string) (*Workspace, *sy
 	}
 
 	wsID := wsIDOrSlug
+	var name string // only known when cloning by "owner/name" slug, not by raw ID
 	if strings.Contains(wsIDOrSlug, "/") {
 		parts := strings.SplitN(wsIDOrSlug, "/", 2)
+		name = parts[1]
 		wsID, err = api.ResolveSlug(ctx, remote, token, parts[0], parts[1])
 		if err != nil {
 			return nil, nil, fmt.Errorf("resolving workspace slug: %w", err)
@@ -145,6 +148,7 @@ func Clone(ctx context.Context, remote, wsIDOrSlug, dir string) (*Workspace, *sy
 
 	cfg := &config.Config{
 		WorkspaceID: wsID,
+		Name:        name,
 		Remote:      remote,
 		Ignore:      []string{},
 		LocalOnly:   []string{},

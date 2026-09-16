@@ -57,6 +57,9 @@ export interface WorkspaceStatus {
 export interface WorkspaceInfo {
   dir: string;
   workspaceId?: string;
+  // Empty for a workspace cloned by raw ID rather than "owner/name" slug —
+  // fall back to workspaceId/dir for display in that case.
+  name?: string;
   remote?: string;
   locked: boolean;
   status?: WorkspaceStatus;

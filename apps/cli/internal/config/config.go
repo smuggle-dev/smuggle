@@ -36,11 +36,18 @@ var DefaultIgnores = []string{
 
 // Config is the parsed .smuggle file.
 type Config struct {
-	WorkspaceID string     `toml:"workspace_id"`
-	Remote      string     `toml:"remote"`
-	Ignore      []string   `toml:"ignore"`
-	LocalOnly   []string   `toml:"local_only"`
-	Sync        SyncConfig `toml:"sync"`
+	WorkspaceID string `toml:"workspace_id"`
+	// Name is the human-readable workspace name shown in UIs. It's set at
+	// init/clone time from what the server already knows it as — never
+	// fetched separately — so it's empty for workspaces cloned by raw ID
+	// (fetching it would need a dedicated lookup endpoint that doesn't
+	// exist yet) and for any workspace created before this field existed.
+	// Callers should fall back to WorkspaceID when it's empty.
+	Name      string     `toml:"name,omitempty"`
+	Remote    string     `toml:"remote"`
+	Ignore    []string   `toml:"ignore"`
+	LocalOnly []string   `toml:"local_only"`
+	Sync      SyncConfig `toml:"sync"`
 }
 
 // SyncConfig holds tunables for the sync daemon.

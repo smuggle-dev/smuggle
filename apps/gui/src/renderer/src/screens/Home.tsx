@@ -72,7 +72,7 @@ export default function Home({ onLoggedOut }: Props) {
               <ul>
                 {workspaces.map((w) => (
                   <li key={w.dir}>
-                    {w.workspaceId ?? w.dir} {w.locked && "(locked)"}
+                    {w.name ?? w.workspaceId ?? w.dir} {w.locked && "(locked)"}
                   </li>
                 ))}
               </ul>
