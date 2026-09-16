@@ -4,7 +4,9 @@ import (
 	"encoding/base64"
 	"fmt"
 
+	"github.com/smuggle-dev/smuggle/internal/index"
 	"github.com/smuggle-dev/smuggle/internal/keystore"
+	"github.com/smuggle-dev/smuggle/internal/session"
 )
 
 func base64Std(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
@@ -28,16 +30,20 @@ func loadToken(remote string) (string, error) {
 
 // loadAccountKey returns the cached account key for a server.
 func loadAccountKey(remote string) ([]byte, error) {
-	ks, err := keystore.Open()
+	return session.LoadAccountKey(remote)
+}
+
+// loadWorkspaceState opens the index store for a workspace directory and
+// returns the persisted state (workspace ID, device ID, etc.), without
+// needing decryption to be unlocked.
+func loadWorkspaceState(dir string) (*index.State, error) {
+	store, err := index.Open(dir)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("not a smuggle workspace: %w", err)
 	}
-	akB64, ok, err := ks.Get(keystore.AccountKeyKey(remote))
+	st, err := store.LoadState()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("loading workspace state: %w", err)
 	}
-	if !ok {
-		return nil, fmt.Errorf("locked on this device: run `smuggle unlock`")
-	}
-	return base64.StdEncoding.DecodeString(akB64)
+	return st, nil
 }

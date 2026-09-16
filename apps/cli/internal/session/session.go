@@ -50,6 +50,24 @@ func HasAccountKey(remote string) bool {
 	return ok
 }
 
+// LoadAccountKey returns the cached, already-unwrapped account key for a
+// server — decryption must already be unlocked on this device (see
+// UnlockWithKey / the device-link flow).
+func LoadAccountKey(remote string) ([]byte, error) {
+	ks, err := keystore.Open()
+	if err != nil {
+		return nil, err
+	}
+	akB64, ok, err := ks.Get(keystore.AccountKeyKey(remote))
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, fmt.Errorf("locked on this device: run `smuggle unlock`")
+	}
+	return base64.StdEncoding.DecodeString(akB64)
+}
+
 // ClearSession removes this device's token and account key for a server.
 // Both deletes are attempted even if one fails, and any errors are reported —
 // a caller that ignores this return value would think it logged out when the
@@ -168,6 +186,50 @@ func UnlockWithKey(ctx context.Context, remote, recoveryKey string) error {
 	accountKey, err := crypto.Open(recoveryWrap, wrapped)
 	if err != nil {
 		return fmt.Errorf("wrong recovery key")
+	}
+	return CacheAccountKey(ctx, remote, token, accountKey)
+}
+
+// Recover resets a forgotten password using the recovery key: proves
+// possession of the recovery key to the server (which sets a new password),
+// then unlocks this device with the same recovery key — no separate `unlock`
+// step is needed afterward.
+func Recover(ctx context.Context, remote, email, recoveryKey, newPassword string) error {
+	recoverySaltB64, err := api.Prelogin(ctx, remote, email)
+	if err != nil {
+		return err
+	}
+	salt, err := base64.StdEncoding.DecodeString(recoverySaltB64)
+	if err != nil {
+		return err
+	}
+	recoveryAuth, recoveryWrap, err := crypto.DeriveRecovery(recoveryKey, salt)
+	if err != nil {
+		return err
+	}
+	token, err := api.Recover(ctx, remote, api.RecoverReq{
+		Email:            email,
+		RecoveryVerifier: base64.StdEncoding.EncodeToString(recoveryAuth),
+		NewPassword:      newPassword,
+	})
+	if err != nil {
+		return fmt.Errorf("recovery failed (wrong recovery key?): %w", err)
+	}
+	// We hold the recovery key, so unlock this device while we're here.
+	_, wrappedB64, err := api.GetAccount(ctx, remote, token)
+	if err != nil {
+		return err
+	}
+	wrapped, err := base64.StdEncoding.DecodeString(wrappedB64)
+	if err != nil {
+		return err
+	}
+	accountKey, err := crypto.Open(recoveryWrap, wrapped)
+	if err != nil {
+		return fmt.Errorf("recovery key did not unlock the account key")
+	}
+	if err := SaveToken(remote, token); err != nil {
+		return err
 	}
 	return CacheAccountKey(ctx, remote, token, accountKey)
 }

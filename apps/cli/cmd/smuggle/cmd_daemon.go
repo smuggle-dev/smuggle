@@ -77,6 +77,7 @@ func startControlSocket(ctx context.Context, logf func(string, ...any)) {
 	srv.Log = logf
 	ipc.RegisterAuthMethods(srv)
 	ipc.RegisterWorkspaceMethods(srv)
+	ipc.RegisterDeviceLinkMethods(srv)
 	go func() {
 		if err := srv.Serve(ctx, ln); err != nil {
 			logf("control socket: %v", err)

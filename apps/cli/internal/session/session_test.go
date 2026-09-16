@@ -115,6 +115,79 @@ func TestRegisterCachesSessionAndProducesAWorkingRecoveryKey(t *testing.T) {
 	}
 }
 
+// fakeRecoverServer simulates an account that registered with recoveryKey,
+// so Recover's final unwrap step has something real to open.
+func fakeRecoverServer(t *testing.T, email, recoveryKey string) (*httptest.Server, []byte) {
+	t.Helper()
+	accountKey, err := crypto.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	salt, err := crypto.NewSalt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, recoveryWrap, err := crypto.DeriveRecovery(recoveryKey, salt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapped, err := crypto.Seal(recoveryWrap, accountKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saltB64 := base64.StdEncoding.EncodeToString(salt)
+	wrappedB64 := base64.StdEncoding.EncodeToString(wrapped)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/auth/prelogin", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]string{"recovery_salt_b64": saltB64})
+	})
+	mux.HandleFunc("/api/auth/recover", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]string{"access_token": "recover-token-789"})
+	})
+	mux.HandleFunc("/api/account", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]string{
+			"recovery_salt_b64":       saltB64,
+			"wrapped_account_key_b64": wrappedB64,
+		})
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv, accountKey
+}
+
+func TestRecoverUnlocksWithTheSameAccountKeyItWasSealedWith(t *testing.T) {
+	t.Setenv("SMUGGLE_KEYSTORE_DIR", t.TempDir())
+	const recoveryKey = "SMGG-RECO-VERY-TEST-KEY0-KEY1-KEY2-KEY3"
+	srv, wantAccountKey := fakeRecoverServer(t, "eve@example.com", recoveryKey)
+
+	err := Recover(context.Background(), srv.URL, "eve@example.com", recoveryKey, "newpass98765")
+	if err != nil {
+		t.Fatalf("Recover: %v", err)
+	}
+
+	if cached, err := LoadToken(srv.URL); err != nil || cached != "recover-token-789" {
+		t.Fatalf("token not cached correctly: %q, %v", cached, err)
+	}
+	got, err := LoadAccountKey(srv.URL)
+	if err != nil {
+		t.Fatalf("LoadAccountKey: %v", err)
+	}
+	if string(got) != string(wantAccountKey) {
+		t.Fatal("Recover cached a different account key than the one it unwrapped")
+	}
+}
+
+func TestRecoverRejectsWrongRecoveryKey(t *testing.T) {
+	t.Setenv("SMUGGLE_KEYSTORE_DIR", t.TempDir())
+	srv, _ := fakeRecoverServer(t, "eve@example.com", "SMGG-CORR-ECTK-EY00-0000-0000-0000-0000")
+
+	err := Recover(context.Background(), srv.URL, "eve@example.com", "SMGG-WRON-GKEY-0000-0000-0000-0000-0000", "newpass98765")
+	if err == nil {
+		t.Fatal("expected an error when the recovery key doesn't match what the account was sealed with")
+	}
+}
+
 func TestClearSessionRemovesBothAndIsIdempotent(t *testing.T) {
 	t.Setenv("SMUGGLE_KEYSTORE_DIR", t.TempDir())
 	srv, _ := fakeAuthServer(t)

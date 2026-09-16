@@ -32,6 +32,7 @@ func RegisterAuthMethods(s *Server) {
 	s.Handle("auth.logout", handleAuthLogout)
 	s.Handle("auth.unlock", handleAuthUnlock)
 	s.Handle("auth.token", handleAuthToken)
+	s.Handle("auth.recover", handleAuthRecover)
 }
 
 type authStatusParams struct {
@@ -186,18 +187,49 @@ func handleAuthToken(_ context.Context, params json.RawMessage) (any, error) {
 	return authTokenResult{Remote: remote, Token: token}, nil
 }
 
+type authRecoverParams struct {
+	Remote      string `json:"remote"`
+	Email       string `json:"email"`
+	RecoveryKey string `json:"recoveryKey"`
+	NewPassword string `json:"newPassword"`
+}
+
+func handleAuthRecover(ctx context.Context, params json.RawMessage) (any, error) {
+	p, err := decodeParams[authRecoverParams](params)
+	if err != nil {
+		return nil, err
+	}
+	if len(p.NewPassword) < 8 {
+		return nil, fmt.Errorf("password must be at least 8 characters")
+	}
+	remote := remoteOrDefault(p.Remote)
+	if err := session.Recover(ctx, remote, p.Email, p.RecoveryKey, p.NewPassword); err != nil {
+		return nil, err
+	}
+	return authStatus(remote)
+}
+
 // RegisterWorkspaceMethods wires the workspace.* methods onto s.
 func RegisterWorkspaceMethods(s *Server) {
 	s.Handle("workspace.list", handleWorkspaceList)
+	s.Handle("workspace.init", handleWorkspaceInit)
+	s.Handle("workspace.clone", handleWorkspaceClone)
+	s.Handle("workspace.syncNow", handleWorkspaceSyncNow)
+	s.Handle("workspace.members.list", handleWorkspaceMembersList)
+	s.Handle("workspace.members.invite", handleWorkspaceMembersInvite)
+	s.Handle("workspace.members.revoke", handleWorkspaceMembersRevoke)
 }
 
 type workspaceInfo struct {
-	Dir         string         `json:"dir"`
-	WorkspaceID string         `json:"workspaceId,omitempty"`
-	Remote      string         `json:"remote,omitempty"`
-	// Locked is true when the daemon isn't actively watching this
-	// workspace yet — either it's still locked (pending `smuggle unlock`)
-	// or its local config couldn't be read.
+	Dir         string `json:"dir"`
+	WorkspaceID string `json:"workspaceId,omitempty"`
+	Remote      string `json:"remote,omitempty"`
+	// Locked reflects actual access state — no data key cached for this
+	// workspace on this device yet (pending `smuggle unlock`), or its local
+	// config couldn't even be read. It does NOT mean "the daemon hasn't
+	// gotten to it yet": Status can be absent on a fully unlocked workspace
+	// simply because the background agent hasn't reconciled it into its
+	// watch list on this tick (its Reconcile interval, not instant).
 	Locked bool           `json:"locked"`
 	Status *daemon.Status `json:"status,omitempty"`
 }
@@ -208,19 +240,28 @@ func handleWorkspaceList(_ context.Context, _ json.RawMessage) (any, error) {
 		return nil, err
 	}
 	snap := agent.Snapshot()
+	ks, err := keystore.Open()
+	if err != nil {
+		return nil, err
+	}
 
 	out := make([]workspaceInfo, 0, len(dirs))
 	for _, dir := range dirs {
 		info := workspaceInfo{Dir: dir}
-		if cfg, err := config.Load(dir); err == nil {
-			info.WorkspaceID = cfg.WorkspaceID
-			info.Remote = cfg.Remote
+		cfg, err := config.Load(dir)
+		if err != nil {
+			info.Locked = true
+			out = append(out, info)
+			continue
+		}
+		info.WorkspaceID = cfg.WorkspaceID
+		info.Remote = cfg.Remote
+		if _, ok, _ := ks.Get(keystore.DataKeyKey(cfg.WorkspaceID)); !ok {
+			info.Locked = true
 		}
 		if st, ok := snap[dir]; ok {
 			st := st // copy out of the loop variable before taking its address
 			info.Status = &st
-		} else {
-			info.Locked = true
 		}
 		out = append(out, info)
 	}

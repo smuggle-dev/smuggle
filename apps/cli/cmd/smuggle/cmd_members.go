@@ -5,12 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/smuggle-dev/smuggle/internal/api"
+	"github.com/smuggle-dev/smuggle/internal/workspace"
 	"github.com/spf13/cobra"
 )
 
 func membersCmd() *cobra.Command {
-	var remote string
 	cmd := &cobra.Command{
 		Use:   "members [dir]",
 		Short: "List collaborators on this workspace",
@@ -20,19 +19,7 @@ func membersCmd() *cobra.Command {
 			if len(args) == 1 {
 				dir = args[0]
 			}
-
-			ctx := context.Background()
-			token, err := loadToken(remote)
-			if err != nil {
-				return err
-			}
-
-			st, err := loadWorkspaceState(dir)
-			if err != nil {
-				return err
-			}
-
-			members, err := api.ListMembers(ctx, remote, token, st.WorkspaceID)
+			members, err := workspace.Members(context.Background(), dir)
 			if err != nil {
 				return err
 			}
@@ -48,6 +35,5 @@ func membersCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&remote, "remote", defaultRemote(), "backend base URL")
 	return cmd
 }
