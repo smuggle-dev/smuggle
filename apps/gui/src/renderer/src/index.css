@@ -4,8 +4,12 @@
   --bg: #ffffff;
   --muted: #6b7280;
   --border: #e5e7eb;
+  --surface: #f9fafb;
+  --accent: #16a34a;
+  --accent-fg: #ffffff;
   --error-bg: #fef2f2;
   --error-fg: #991b1b;
+  --error-border: #fecaca;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -16,8 +20,12 @@
     --bg: #1c1c1e;
     --muted: #9ca3af;
     --border: #333336;
+    --surface: #252527;
+    --accent: #34c759;
+    --accent-fg: #08210f;
     --error-bg: #3b1414;
     --error-fg: #fca5a5;
+    --error-border: #5c1f1f;
   }
 }
 
@@ -29,33 +37,68 @@ body {
   margin: 0;
   color: var(--fg);
   background: var(--bg);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+button {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .shell {
-  padding: 2rem;
-  max-width: 480px;
+  padding: 3rem 2rem 2rem;
+  max-width: 420px;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  -webkit-app-region: drag;
+}
+
+.shell > * {
+  -webkit-app-region: no-drag;
 }
 
 h1 {
-  font-size: 1.25rem;
+  font-size: 1.4rem;
+  font-weight: 650;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.05rem;
   font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+p {
+  margin: 0;
+  line-height: 1.45;
 }
 
 .muted {
   color: var(--muted);
 }
 
+small {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 .card {
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+  background: var(--surface);
 }
 
 .card.error {
   background: var(--error-bg);
   color: var(--error-fg);
-  border-color: transparent;
+  border-color: var(--error-border);
 }
 
 dl {
@@ -72,4 +115,142 @@ dt {
 
 dd {
   margin: 0;
+}
+
+/* forms */
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.field-error {
+  color: var(--error-fg);
+  font-size: 0.82rem;
+}
+
+/* buttons */
+
+.btn {
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  padding: 0.6rem 1rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: center;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn-secondary {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0;
+  text-align: left;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+/* recovery key reveal */
+
+.recovery-key {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  word-break: break-all;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.75rem 0.9rem;
+  user-select: all;
+}
+
+.checkbox-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.checkbox-row input {
+  margin-top: 0.2rem;
+}
+
+/* misc */
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fingerprint {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 0.9rem;
 }

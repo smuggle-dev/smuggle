@@ -1,55 +1,86 @@
 import { useEffect, useState } from "react";
 import type { AuthStatusResult } from "../../shared/rpc";
-
-type Connection =
-  | { state: "connecting" }
-  | { state: "connected"; status: AuthStatusResult }
-  | { state: "error"; message: string };
+import { screenAfterStatus, type Screen } from "./routing";
+import Welcome from "./screens/Welcome";
+import Register from "./screens/Register";
+import Login from "./screens/Login";
+import Unlock from "./screens/Unlock";
+import DeviceLinkWaiting from "./screens/DeviceLinkWaiting";
+import Home from "./screens/Home";
+import ErrorBanner from "./components/ErrorBanner";
 
 export default function App() {
-  const [conn, setConn] = useState<Connection>({ state: "connecting" });
+  const [screen, setScreen] = useState<Screen>({ name: "loading" });
+
+  async function refreshStatus(): Promise<AuthStatusResult | undefined> {
+    try {
+      const status = await window.api.rpc("auth.status");
+      setScreen(screenAfterStatus(status));
+      return status;
+    } catch (err) {
+      setScreen({ name: "connectError", message: (err as Error).message });
+      return undefined;
+    }
+  }
 
   useEffect(() => {
-    let cancelled = false;
-    window.api
-      .rpc("auth.status")
-      .then((status) => {
-        console.log("auth.status resolved:", JSON.stringify(status));
-        if (!cancelled) setConn({ state: "connected", status });
-      })
-      .catch((err: unknown) => {
-        console.error("auth.status failed:", (err as Error).message);
-        if (!cancelled) setConn({ state: "error", message: (err as Error).message });
-      });
-    return () => {
-      cancelled = true;
-    };
+    refreshStatus();
   }, []);
+
+  useEffect(() => {
+    console.log("screen ->", screen.name);
+  }, [screen]);
 
   return (
     <main className="shell">
       <h1>Smuggle</h1>
-      {conn.state === "connecting" && (
-        <p className="muted">Connecting to the sync daemon&hellip;</p>
+      {screen.name === "loading" && <p className="muted">Connecting to the sync daemon&hellip;</p>}
+
+      {screen.name === "connectError" && (
+        <>
+          <ErrorBanner message={screen.message} />
+          <button className="btn btn-secondary" onClick={() => refreshStatus()}>
+            Retry
+          </button>
+        </>
       )}
-      {conn.state === "error" && (
-        <div className="card error">
-          <strong>Couldn&rsquo;t reach the daemon</strong>
-          <p>{conn.message}</p>
-        </div>
+
+      {screen.name === "welcome" && (
+        <Welcome
+          onChooseRegister={() => setScreen({ name: "register" })}
+          onChooseLogin={() => setScreen({ name: "login" })}
+        />
       )}
-      {conn.state === "connected" && (
-        <div className="card">
-          <dl>
-            <dt>Server</dt>
-            <dd>{conn.status.remote}</dd>
-            <dt>Logged in</dt>
-            <dd>{conn.status.loggedIn ? "yes" : "no"}</dd>
-            <dt>Unlocked</dt>
-            <dd>{conn.status.unlocked ? "yes" : "no"}</dd>
-          </dl>
-        </div>
+
+      {screen.name === "register" && (
+        <Register onBack={() => setScreen({ name: "welcome" })} onDone={() => setScreen({ name: "home" })} />
       )}
+
+      {screen.name === "login" && (
+        <Login
+          onBack={() => setScreen({ name: "welcome" })}
+          onLoggedIn={() => {
+            refreshStatus();
+          }}
+        />
+      )}
+
+      {screen.name === "unlock" && (
+        <Unlock
+          onUnlocked={() => setScreen({ name: "home" })}
+          onDeviceLinkStarted={(linkId, fingerprint) => setScreen({ name: "deviceLinkWaiting", linkId, fingerprint })}
+        />
+      )}
+
+      {screen.name === "deviceLinkWaiting" && (
+        <DeviceLinkWaiting
+          fingerprint={screen.fingerprint}
+          onUnlocked={() => setScreen({ name: "home" })}
+          onCancel={() => setScreen({ name: "unlock" })}
+        />
+      )}
+
+      {screen.name === "home" && <Home onLoggedOut={() => setScreen({ name: "welcome" })} />}
     </main>
   );
 }
