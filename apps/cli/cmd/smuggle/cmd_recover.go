@@ -7,6 +7,7 @@ import (
 
 	"github.com/smuggle-dev/smuggle/internal/api"
 	"github.com/smuggle-dev/smuggle/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/session"
 	"github.com/spf13/cobra"
 )
 
@@ -72,7 +73,10 @@ func recoverCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("recovery key did not unlock the account key")
 			}
-			if err := saveSession(remote, token, accountKey); err != nil {
+			if err := session.SaveToken(remote, token); err != nil {
+				return err
+			}
+			if err := session.CacheAccountKey(ctx, remote, token, accountKey); err != nil {
 				return err
 			}
 			fmt.Println("Password reset and device unlocked. Your workspaces are accessible again.")

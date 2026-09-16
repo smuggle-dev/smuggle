@@ -5,9 +5,9 @@ import (
 	"fmt"
 
 	"github.com/smuggle-dev/smuggle/internal/api"
-	"github.com/smuggle-dev/smuggle/internal/crypto"
 	"github.com/smuggle-dev/smuggle/internal/deviceauth"
 	"github.com/smuggle-dev/smuggle/internal/keystore"
+	"github.com/smuggle-dev/smuggle/internal/session"
 	"github.com/spf13/cobra"
 )
 
@@ -36,11 +36,8 @@ func loginCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			token, err := api.Login(ctx, remote, email, password)
+			token, err := session.Login(ctx, remote, email, password)
 			if err != nil {
-				return err
-			}
-			if err := saveToken(remote, token); err != nil {
 				return err
 			}
 			fmt.Printf("Logged in to %s\n", remote)
@@ -79,7 +76,7 @@ func doBrowserLogin(ctx context.Context, remote string) error {
 	if err != nil {
 		return err
 	}
-	if err := saveToken(remote, token); err != nil {
+	if err := session.SaveToken(remote, token); err != nil {
 		return err
 	}
 	fmt.Printf("Logged in to %s\n", remote)
@@ -103,8 +100,6 @@ func doBrowserLogin(ctx context.Context, remote string) error {
 	return nil
 }
 
-func b64(b []byte) string { return base64Std(b) }
-
 func doRegister(ctx context.Context, remote, email string) error {
 	username, err := readLine("Username (lowercase, 3-30 chars): ", "SMUGGLE_USERNAME")
 	if err != nil {
@@ -119,51 +114,14 @@ func doRegister(ctx context.Context, remote, email string) error {
 		return fmt.Errorf("password must be at least 8 characters")
 	}
 
-	// Generate the account key and a 256-bit recovery key that wraps it. The
-	// password is only an auth credential — it never touches the keys.
-	accountKey, err := crypto.GenerateKey()
+	result, err := session.Register(ctx, remote, email, username, password)
 	if err != nil {
-		return err
-	}
-	recoveryKey, err := crypto.GenerateRecoveryKey()
-	if err != nil {
-		return err
-	}
-	recoverySalt, _ := crypto.NewSalt()
-	recoveryAuth, recoveryWrap, err := crypto.DeriveRecovery(recoveryKey, recoverySalt)
-	if err != nil {
-		return err
-	}
-	wrappedAccount, err := crypto.Seal(recoveryWrap, accountKey)
-	if err != nil {
-		return err
-	}
-
-	// Derive the X25519 public key from the account key for ECIES invite wrapping.
-	pubKey, _, err := crypto.X25519KeypairFromAccountKey(accountKey)
-	if err != nil {
-		return err
-	}
-
-	token, err := api.Register(ctx, remote, api.RegisterReq{
-		Email:                email,
-		Username:             username,
-		Password:             password,
-		RecoverySaltB64:      b64(recoverySalt),
-		RecoveryVerifier:     b64(recoveryAuth),
-		WrappedAccountKeyB64: b64(wrappedAccount),
-		PublicKeyB64:         b64(pubKey),
-	})
-	if err != nil {
-		return err
-	}
-	if err := saveSession(remote, token, accountKey); err != nil {
 		return err
 	}
 
 	fmt.Printf("Account created and logged in to %s\n", remote)
 	fmt.Println("\n┌─ RECOVERY KEY (shown once) ─────────────────────────────")
-	fmt.Printf("│  %s\n", recoveryKey)
+	fmt.Printf("│  %s\n", result.RecoveryKey)
 	fmt.Println("└─────────────────────────────────────────────────────────")
 	fmt.Println("Save it in your password manager. You'll need it to unlock smuggle on")
 	fmt.Println("each new device (smuggle unlock), and to reset a forgotten password.")
@@ -176,12 +134,9 @@ func logoutCmd() *cobra.Command {
 		Use:   "logout",
 		Short: "Remove this device's stored token and account key",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			ks, err := keystore.Open()
-			if err != nil {
-				return err
+			if err := session.ClearSession(remote); err != nil {
+				return fmt.Errorf("logout incomplete: %w", err)
 			}
-			_ = ks.Delete(keystore.TokenKey(remote))
-			_ = ks.Delete(keystore.AccountKeyKey(remote))
 			fmt.Printf("Logged out of %s\n", remote)
 			return nil
 		},
