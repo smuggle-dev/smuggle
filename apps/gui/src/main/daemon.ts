@@ -94,7 +94,10 @@ export async function ensureDaemonRunning(log: (msg: string) => void = () => {})
   }
 
   // The service was just (re)started; give it a moment to bind the socket.
-  const backoffMs = [200, 500, 1000, 2000, 3000];
+  // A genuine first-ever `launchctl load` has more startup latency than a
+  // crash-restart reconnect does — verified live: a real fresh install took
+  // longer than the previous 6.7s total window and hit this exact error.
+  const backoffMs = [200, 500, 1000, 2000, 3000, 4000, 5000];
   let lastErr: Error | undefined;
   for (const delay of backoffMs) {
     await sleep(delay);

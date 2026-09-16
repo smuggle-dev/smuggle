@@ -11,11 +11,13 @@ export default function Register({ onBack, onDone }: Props) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const { run, pending, error } = useAsyncAction<void>();
 
   const passwordTooShort = password.length > 0 && password.length < 8;
+  const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -74,8 +76,22 @@ export default function Register({ onBack, onDone }: Props) {
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           {passwordTooShort && <span className="field-error">At least 8 characters</span>}
         </label>
+        <label>
+          Confirm password
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+          />
+          {passwordsMismatch && <span className="field-error">Passwords don&rsquo;t match</span>}
+        </label>
         <div className="actions">
-          <button className="btn btn-primary" type="submit" disabled={pending || passwordTooShort}>
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={pending || passwordTooShort || passwordsMismatch || confirmPassword.length === 0}
+          >
             {pending ? "Creating account…" : "Create account"}
           </button>
           <button className="btn btn-link" type="button" onClick={onBack}>

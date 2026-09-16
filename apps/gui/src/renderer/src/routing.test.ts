@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { screenAfterStatus } from "./routing";
 
 describe("screenAfterStatus", () => {
-  it("routes to welcome when not logged in", () => {
-    expect(screenAfterStatus({ remote: "r", loggedIn: false, unlocked: false })).toEqual({ name: "welcome" });
+  it("routes to login when not logged in", () => {
+    expect(screenAfterStatus({ remote: "r", loggedIn: false, unlocked: false })).toEqual({ name: "login" });
   });
 
-  it("routes to welcome when not logged in even if unlocked is somehow true", () => {
+  it("routes to login when not logged in even if unlocked is somehow true", () => {
     // Shouldn't happen in practice (the daemon wouldn't report this), but
     // logged-out must always win — never skip straight past auth.
-    expect(screenAfterStatus({ remote: "r", loggedIn: false, unlocked: true })).toEqual({ name: "welcome" });
+    expect(screenAfterStatus({ remote: "r", loggedIn: false, unlocked: true })).toEqual({ name: "login" });
   });
 
   it("routes to unlock when logged in but not unlocked", () => {

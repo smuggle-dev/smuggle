@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { AuthStatusResult } from "../../shared/rpc";
 import { screenAfterStatus, type Screen } from "./routing";
-import Welcome from "./screens/Welcome";
 import Register from "./screens/Register";
 import Login from "./screens/Login";
 import Unlock from "./screens/Unlock";
@@ -46,24 +45,12 @@ export default function App() {
         </>
       )}
 
-      {screen.name === "welcome" && (
-        <Welcome
-          onChooseRegister={() => setScreen({ name: "register" })}
-          onChooseLogin={() => setScreen({ name: "login" })}
-        />
-      )}
-
       {screen.name === "register" && (
-        <Register onBack={() => setScreen({ name: "welcome" })} onDone={() => setScreen({ name: "home" })} />
+        <Register onBack={() => setScreen({ name: "login" })} onDone={() => setScreen({ name: "home" })} />
       )}
 
       {screen.name === "login" && (
-        <Login
-          onBack={() => setScreen({ name: "welcome" })}
-          onLoggedIn={() => {
-            refreshStatus();
-          }}
-        />
+        <Login onChooseRegister={() => setScreen({ name: "register" })} onLoggedIn={() => refreshStatus()} />
       )}
 
       {screen.name === "unlock" && (
@@ -81,7 +68,7 @@ export default function App() {
         />
       )}
 
-      {screen.name === "home" && <Home onLoggedOut={() => setScreen({ name: "welcome" })} />}
+      {screen.name === "home" && <Home onLoggedOut={() => setScreen({ name: "login" })} />}
     </main>
   );
 }
