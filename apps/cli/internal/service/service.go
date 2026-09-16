@@ -79,6 +79,30 @@ func Status() (string, error) {
 	}
 }
 
+// StatusInfo is a machine-readable view of the background agent's status,
+// for callers that need to act on it (e.g. the desktop app deciding whether
+// to run Install) rather than just print it.
+type StatusInfo struct {
+	Installed bool   `json:"installed"`
+	Active    bool   `json:"active"` // registered AND currently running/will-restart
+	Label     string `json:"label,omitempty"`
+}
+
+// StatusJSON is StatusInfo's data source. It shells out fresh each call —
+// same cost as Status(), just structured instead of a formatted string.
+func StatusJSON() (StatusInfo, error) {
+	switch runtime.GOOS {
+	case "darwin":
+		return macStatusJSON()
+	case "linux":
+		return linuxStatusJSON()
+	case "windows":
+		return winStatusJSON()
+	default:
+		return StatusInfo{}, fmt.Errorf("unsupported OS: %s", runtime.GOOS)
+	}
+}
+
 func run(name string, args ...string) (string, error) {
 	out, err := exec.Command(name, args...).CombinedOutput()
 	return strings.TrimSpace(string(out)), err

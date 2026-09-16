@@ -86,6 +86,13 @@ func winStatus() (string, error) {
 	return "installed (Task Scheduler logon task: " + winTask + ")", nil
 }
 
+func winStatusJSON() (StatusInfo, error) {
+	if _, err := run("schtasks", "/Query", "/TN", winTask); err != nil {
+		return StatusInfo{Installed: false}, nil
+	}
+	return StatusInfo{Installed: true, Active: true, Label: winTask}, nil
+}
+
 func toUTF16LE(s string) []byte {
 	u := utf16.Encode([]rune(s))
 	buf := make([]byte, 0, 2+len(u)*2)

@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 
 	"github.com/smuggle-dev/smuggle/internal/service"
 	"github.com/spf13/cobra"
@@ -40,18 +42,32 @@ func serviceCmd() *cobra.Command {
 				return nil
 			},
 		},
-		&cobra.Command{
-			Use:   "status",
-			Short: "Show whether the background agent is installed and running",
-			RunE: func(cmd *cobra.Command, args []string) error {
-				s, err := service.Status()
+		serviceStatusCmd(),
+	)
+	return cmd
+}
+
+func serviceStatusCmd() *cobra.Command {
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "status",
+		Short: "Show whether the background agent is installed and running",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if asJSON {
+				info, err := service.StatusJSON()
 				if err != nil {
 					return err
 				}
-				fmt.Println(s)
-				return nil
-			},
+				return json.NewEncoder(os.Stdout).Encode(info)
+			}
+			s, err := service.Status()
+			if err != nil {
+				return err
+			}
+			fmt.Println(s)
+			return nil
 		},
-	)
+	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "machine-readable output (for callers like the desktop app)")
 	return cmd
 }

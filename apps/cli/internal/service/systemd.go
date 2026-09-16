@@ -68,3 +68,11 @@ func linuxStatus() (string, error) {
 	}
 	return "installed but " + state + " (systemd --user: " + linuxUnit + ")", nil
 }
+
+func linuxStatusJSON() (StatusInfo, error) {
+	state, _ := run("systemctl", "--user", "is-active", linuxUnit)
+	if state == "" {
+		return StatusInfo{Installed: false}, nil
+	}
+	return StatusInfo{Installed: true, Active: state == "active", Label: linuxUnit}, nil
+}

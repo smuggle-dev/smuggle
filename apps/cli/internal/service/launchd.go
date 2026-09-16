@@ -90,3 +90,13 @@ func macStatus() (string, error) {
 	}
 	return fmt.Sprintf("installed and loaded (launchd: %s)\n  logs: %s", macLabel, log), nil
 }
+
+func macStatusJSON() (StatusInfo, error) {
+	if _, err := run("launchctl", "list", macLabel); err != nil {
+		return StatusInfo{Installed: false}, nil
+	}
+	// launchctl doesn't cheaply distinguish "loaded" from "currently
+	// running" here, but the agent is installed with KeepAlive, so loaded
+	// means launchd will have it running momentarily if it isn't already.
+	return StatusInfo{Installed: true, Active: true, Label: macLabel}, nil
+}
