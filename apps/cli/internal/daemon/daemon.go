@@ -18,11 +18,25 @@ import (
 // Logf is a simple logging callback.
 type Logf func(format string, args ...any)
 
+// Status describes the current state of one workspace's sync loop, reported
+// after every sync attempt so a UI (or the ipc socket server) can show live
+// state without re-deriving it from logs.
+type Status struct {
+	State        string // "syncing", "idle", or "error"
+	LastSyncedAt time.Time
+	LastError    string
+	LastResult   *sync.Result // nil until the first sync completes
+}
+
+// StatusFunc reports a workspace's sync status as it changes.
+type StatusFunc func(Status)
+
 // Options configures the daemon loop.
 type Options struct {
 	Debounce time.Duration // settle time after the last fs event before syncing
 	Poll     time.Duration // interval to pull remote changes
 	Log      Logf
+	Status   StatusFunc
 }
 
 // Run watches the workspace and drives the engine until ctx is cancelled.
@@ -36,6 +50,9 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 	if opts.Log == nil {
 		opts.Log = func(string, ...any) {}
 	}
+	if opts.Status == nil {
+		opts.Status = func(Status) {}
+	}
 	root := e.Store.Root()
 
 	w, err := fsnotify.NewWatcher()
@@ -46,9 +63,11 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 	addWatches(w, root, matcher, opts.Log)
 
 	doSync := func(reason string) {
+		opts.Status(Status{State: "syncing"})
 		res, err := e.Sync(ctx)
 		if err != nil {
 			opts.Log("sync error (%s): %v", reason, err)
+			opts.Status(Status{State: "error", LastError: err.Error()})
 			return
 		}
 		if res.Uploaded+res.Downloaded+res.Deleted+len(res.Conflicts) > 0 || res.Pushed {
@@ -58,6 +77,7 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 		for _, c := range res.Conflicts {
 			opts.Log("conflict: kept your version of %q as a conflicted copy", c)
 		}
+		opts.Status(Status{State: "idle", LastSyncedAt: time.Now(), LastResult: res})
 	}
 
 	doSync("startup")

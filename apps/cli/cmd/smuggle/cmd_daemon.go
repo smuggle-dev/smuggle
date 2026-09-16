@@ -10,6 +10,7 @@ import (
 
 	"github.com/smuggle-dev/smuggle/internal/agent"
 	"github.com/smuggle-dev/smuggle/internal/daemon"
+	"github.com/smuggle-dev/smuggle/internal/ipc"
 	"github.com/smuggle-dev/smuggle/internal/workspace"
 	"github.com/spf13/cobra"
 )
@@ -29,6 +30,7 @@ func daemonCmd() *cobra.Command {
 
 			if all {
 				fmt.Println("smuggle agent watching all registered workspaces (Ctrl-C to stop)")
+				startControlSocket(ctx, logf)
 				err := agent.RunAll(ctx, agent.Options{
 					Poll: time.Duration(pollSeconds) * time.Second,
 					Log:  logf,
@@ -59,4 +61,25 @@ func daemonCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&all, "all", false, "watch every registered workspace")
 	cmd.Flags().IntVar(&pollSeconds, "poll", 5, "seconds between remote pull checks")
 	return cmd
+}
+
+// startControlSocket starts the local JSON-RPC control socket a UI (or any
+// other local client) can use to query and drive this agent, if one isn't
+// already running. Failure is non-fatal — sync keeps working via polling and
+// fs events either way, just without a local client able to see live status.
+func startControlSocket(ctx context.Context, logf func(string, ...any)) {
+	ln, err := ipc.Listen()
+	if err != nil {
+		logf("control socket unavailable: %v", err)
+		return
+	}
+	srv := ipc.NewServer()
+	srv.Log = logf
+	ipc.RegisterAuthMethods(srv)
+	ipc.RegisterWorkspaceMethods(srv)
+	go func() {
+		if err := srv.Serve(ctx, ln); err != nil {
+			logf("control socket: %v", err)
+		}
+	}()
 }

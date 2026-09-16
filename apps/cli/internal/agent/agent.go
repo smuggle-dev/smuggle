@@ -25,6 +25,38 @@ type Options struct {
 	Log       Logf
 }
 
+var (
+	statusMu sync.Mutex
+	statuses = map[string]daemon.Status{} // workspace dir -> last-reported status
+)
+
+// Snapshot returns the current status of every workspace the agent is
+// actively watching, keyed by workspace directory. Workspaces that are
+// registered but not yet watched (e.g. still locked, pending `smuggle
+// unlock`) have no entry here — callers that need to show those too should
+// cross-reference registry.List().
+func Snapshot() map[string]daemon.Status {
+	statusMu.Lock()
+	defer statusMu.Unlock()
+	out := make(map[string]daemon.Status, len(statuses))
+	for dir, s := range statuses {
+		out[dir] = s
+	}
+	return out
+}
+
+func setStatus(dir string, s daemon.Status) {
+	statusMu.Lock()
+	statuses[dir] = s
+	statusMu.Unlock()
+}
+
+func clearStatus(dir string) {
+	statusMu.Lock()
+	delete(statuses, dir)
+	statusMu.Unlock()
+}
+
 // RunAll watches all registered workspaces until ctx is cancelled.
 func RunAll(ctx context.Context, opts Options) error {
 	if opts.Poll <= 0 {
@@ -78,14 +110,18 @@ func RunAll(ctx context.Context, opts Options) error {
 					Debounce: time.Duration(ws.Cfg.DebounceMsOrDefault()) * time.Millisecond,
 					Poll:     opts.Poll,
 					Log:      func(f string, a ...any) { opts.Log("["+shortName(dir)+"] "+f, a...) },
+					Status:   func(s daemon.Status) { setStatus(dir, s) },
 				})
 				if err != nil && !errors.Is(err, context.Canceled) {
 					opts.Log("[%s] stopped: %v", shortName(dir), err)
 				}
-				// Allow it to be picked up again on the next reconcile.
+				// Allow it to be picked up again on the next reconcile, and
+				// drop its status so a stale snapshot doesn't linger for a
+				// workspace that's no longer being watched.
 				mu.Lock()
 				delete(running, dir)
 				mu.Unlock()
+				clearStatus(dir)
 			}(dir, ws)
 		}
 	}

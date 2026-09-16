@@ -4,6 +4,86 @@ The MVP is a thin vertical slice: **single-user, multi-machine, end-to-end
 encrypted sync** with Dropbox-style conflict copies. The codebase leaves seams
 so the deferred work is cheap to add.
 
+## V1: desktop app pivot (in progress)
+
+The MVP is CLI-first. V1 moves to a **design-driven desktop app** as the
+primary interface, with the CLI demoted to a power-user/scripting layer over
+the same internal packages. Onboarding — register, see the recovery key once,
+unlock on a new device, device linking — becomes a real designed UI flow
+instead of CLI output and docs, which closes the onboarding bugs found in the
+pre-V1 review (a wrong claim in the CLI's package comment, and a dashboard
+snippet that skipped `smuggle unlock` and misdescribed where the recovery key
+is shown).
+
+**Architecture decisions:**
+
+- **GUI toolkit**: Electron (React/TS) + the existing Go binary run as a
+  background sidecar, following the shape of similar CLI-wrapping desktop
+  tools (e.g. T3 Code's Node-shell-launches-a-subprocess model) — but adapted
+  for a *persistent* daemon rather than an ephemeral per-session subprocess.
+- **Transport**: a Unix domain socket (macOS/Linux) / named pipe (Windows),
+  not loopback HTTP — filesystem-permissioned, not reachable by other local
+  processes or browser tabs. `smuggle daemon --all` grows a JSON-RPC 2.0
+  listener on this socket; it's the same process `smuggle service install`
+  already registers with launchd/systemd/Task Scheduler, so the daemon keeps
+  syncing (and stays queryable) whether or not the Electron window is open.
+- **V1 platform scope**: macOS-first. The CLI stays cross-platform as today;
+  Linux/Windows Electron packaging follows once the macOS app is validated.
+- **`apps/cli/cmd/smuggle-tray`** (the `getlantern/systray`-based menu-bar
+  app) is retired outright — Electron's own `Tray` API replaces it, including the
+  native link/recovery-key dialogs and the ad-hoc macOS/Windows login-item
+  code.
+- **Billing**: native screens in the app, calling the existing
+  `apps/web/app/api/billing/*` routes directly over HTTPS with the cached
+  bearer token — not proxied through the Go daemon, since the token isn't
+  crypto material the way the account/data/recovery keys are. Those keys
+  never leave Go; that boundary is what keeps the zero-knowledge crypto in
+  one audited implementation instead of duplicated in JS.
+- **Packaging**: a single Homebrew cask (`smuggle-dev/tap/smuggle`) installing
+  `Smuggle.app` with the Go binary bundled inside
+  (`Contents/Resources/bin/smuggle`), symlinked onto `$PATH` on first run so
+  installing the app still gets you the CLI. No separate CLI-only formula for
+  V1.
+- **Auto-update**: `electron-updater` wired to GitHub Releases, shipped in V1
+  rather than deferred.
+- **Mac App Store**: explicitly out of scope — MAS sandboxing would block the
+  launchd daemon registration the design relies on.
+- Requires enrolling in the **Apple Developer Program** for codesigning +
+  notarization before shipping the `.app` to non-technical users (the current
+  quarantine-xattr-stripping stopgap in the cask is not acceptable for a GUI
+  app regular users download and open).
+
+**Phases:**
+
+- **Phase A — sidecar API.** Add status tracking to the daemon loop
+  (`apps/cli/internal/daemon`, `apps/cli/internal/agent` currently only log;
+  they need an in-memory per-workspace status map) and a new
+  `apps/cli/internal/ipc` package serving that plus auth/workspace/
+  device-link/member operations over the socket as JSON-RPC. This is the
+  dependency everything else sits on.
+- **Phase B — Electron shell + onboarding.** Scaffold the app, wire it to the
+  sidecar, build register/login/recovery-key-display/unlock/device-link as
+  real UI screens.
+- **Phase C — core app screens.** Workspace list, sync status/history, member
+  management, settings, native billing.
+- **Phase D — packaging & release.** electron-builder, codesigning +
+  notarization for the `.app` and the bundled Go binary, `electron-updater`,
+  the Homebrew cask update.
+- **Phase E — CLI repositioning.** Keep the CLI fully functional (same
+  internal packages the sidecar uses) but stop documenting it as the primary
+  onboarding path; move CLI docs to a power-user/automation section.
+
+**Carried over from the pre-pivot review, unchanged by which UI ships:**
+
+- Backend test coverage for auth, workspace member authorization, and the
+  billing webhook — `apps/web/` currently has zero test files, and this is the
+  credibility floor for a zero-knowledge product regardless of which client
+  talks to that API.
+- Rate limiting on registration and blob upload before any public,
+  unauthenticated signup.
+- Documenting the whole-file-sync and revoke-doesn't-rotate-keys tradeoffs
+  for users, since they're real security/behavior properties, not bugs.
+
 ## Shipped (MVP)
 
 - `smuggle init / clone / sync / daemon / status`
@@ -22,7 +102,7 @@ so the deferred work is cheap to add.
 ## Deferred
 
 ### Storage backends
-*Seam: `server/lib/store.ts` split into `MetaStore` + `BlobStore`.*
+*Seam: `apps/web/lib/store.ts` split into `MetaStore` + `BlobStore`.*
 - ✅ **Neon (Postgres)** metadata adapter — done, tested against live Neon.
 - ✅ **Cloudflare R2** blob adapter — done (S3-compatible; live test pending creds).
 - **Self-hosted**: ship the filesystem adapter in a Docker image.
@@ -30,7 +110,7 @@ so the deferred work is cheap to add.
   skip the app server entirely (lower egress, faster large files).
 
 ### Team collaboration (remaining)
-*Seam: key derivation in `cli/internal/crypto` + workspace/auth on the server.*
+*Seam: key derivation in `apps/cli/internal/crypto` + workspace/auth on the server.*
 - Multi-user workspaces, per-device tokens, and presence.
 
 ### Version history
