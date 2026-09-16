@@ -13,6 +13,9 @@ const api = {
 
   // Resolves to the chosen absolute path, or null if the user cancelled.
   pickDirectory: (): Promise<string | null> => ipcRenderer.invoke("dialog:pickDirectory"),
+
+  // Opens smuggle.dev/docs in the system browser.
+  openDocs: (): Promise<void> => ipcRenderer.invoke("shell:openDocs"),
 };
 
 contextBridge.exposeInMainWorld("api", api);

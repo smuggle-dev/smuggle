@@ -89,6 +89,10 @@ export default function Home({ onLoggedOut }: Props) {
       <button className="btn btn-secondary" onClick={onLogout} disabled={logout.pending}>
         {logout.pending ? "Logging out…" : "Log out"}
       </button>
+
+      <button className="btn-link" onClick={() => window.api.openDocs()} style={{ alignSelf: "center" }}>
+        Docs
+      </button>
     </>
   );
 }

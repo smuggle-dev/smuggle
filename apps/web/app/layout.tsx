@@ -17,6 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             smuggle<span className="dot">.</span>
           </Link>
           <div className="nav-links">
+            <Link href="/docs">Docs</Link>
             {user ? (
               <>
                 <span className="muted">{user.email}</span>

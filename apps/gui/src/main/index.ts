@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { ensureDaemonRunning } from "./daemon";
-import { createStatusTray } from "./trayStatus";
+import { createStatusTray, DOCS_URL } from "./trayStatus";
 import type { RpcClient } from "./rpcClient";
 import type { RpcMethodName, RpcMethods } from "../shared/rpc";
 
@@ -52,6 +52,10 @@ ipcMain.handle("dialog:pickDirectory", async () => {
   if (result.canceled || result.filePaths.length === 0) return null;
   return result.filePaths[0];
 });
+
+// A specific, named action rather than a generic openExternal(url) — the
+// renderer gets to open exactly this one URL, not anywhere it wants.
+ipcMain.handle("shell:openDocs", () => shell.openExternal(DOCS_URL));
 
 // The onboarding flow (and most of what's built so far) is a single
 // centered column, not a dense desktop layout — a narrow, phone-proportioned

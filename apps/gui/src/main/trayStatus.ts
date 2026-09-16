@@ -1,6 +1,8 @@
 import { join } from "node:path";
-import { app, Menu, nativeTheme, Tray } from "electron";
+import { app, Menu, nativeTheme, shell, Tray } from "electron";
 import type { RpcClient } from "./rpcClient";
+
+export const DOCS_URL = "https://smuggle.dev/docs";
 
 type StatusColor = "green" | "orange" | "red";
 
@@ -35,6 +37,8 @@ export function createStatusTray(getClient: () => Promise<RpcClient>, onOpen: ()
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Open smuggle", click: onOpen },
+      { type: "separator" },
+      { label: "Docs", click: () => shell.openExternal(DOCS_URL) },
       { type: "separator" },
       { label: "Quit smuggle", click: onQuit },
     ]),
