@@ -12,6 +12,7 @@ import (
 	"github.com/smuggle-dev/smuggle/internal/api"
 	"github.com/smuggle-dev/smuggle/internal/config"
 	"github.com/smuggle-dev/smuggle/internal/crypto"
+	"github.com/smuggle-dev/smuggle/internal/device"
 	"github.com/smuggle-dev/smuggle/internal/index"
 	"github.com/smuggle-dev/smuggle/internal/keystore"
 	"github.com/smuggle-dev/smuggle/internal/registry"
@@ -79,11 +80,15 @@ func Init(ctx context.Context, remote, name, dir string) (*Workspace, *sync.Resu
 	if err := cfg.Save(dir); err != nil {
 		return nil, nil, err
 	}
+	dev, err := device.Get()
+	if err != nil {
+		return nil, nil, err
+	}
 	store, err := index.Open(dir)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := store.SaveState(&index.State{WorkspaceID: wsID, Device: index.NewDeviceID()}); err != nil {
+	if err := store.SaveState(&index.State{WorkspaceID: wsID, Device: dev.ID}); err != nil {
 		return nil, nil, err
 	}
 	// Cache the unwrapped data key and register for the background agent.
@@ -157,11 +162,15 @@ func Clone(ctx context.Context, remote, wsIDOrSlug, dir string) (*Workspace, *sy
 	if err := cfg.Save(dir); err != nil {
 		return nil, nil, err
 	}
+	dev, err := device.Get()
+	if err != nil {
+		return nil, nil, err
+	}
 	store, err := index.Open(dir)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := store.SaveState(&index.State{WorkspaceID: wsID, Device: index.NewDeviceID()}); err != nil {
+	if err := store.SaveState(&index.State{WorkspaceID: wsID, Device: dev.ID}); err != nil {
 		return nil, nil, err
 	}
 	if err := registry.Add(dir); err != nil {

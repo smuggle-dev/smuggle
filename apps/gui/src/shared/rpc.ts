@@ -85,6 +85,11 @@ export interface PendingLinkInfo {
   fingerprint: string;
 }
 
+export interface DeviceStatusResult {
+  id: string;
+  name: string;
+}
+
 // RpcMethods maps every method name to its {params, result} shape. Methods
 // with no params use `undefined`.
 export interface RpcMethods {
@@ -122,6 +127,9 @@ export interface RpcMethods {
   };
   "device.link.pending": { params: { remote?: string }; result: PendingLinkInfo[] };
   "device.link.approve": { params: { remote?: string; linkId: string }; result: { ok: boolean } };
+
+  "device.status": { params: undefined; result: DeviceStatusResult };
+  "device.rename": { params: { name: string }; result: DeviceStatusResult };
 }
 
 export type RpcMethodName = keyof RpcMethods;

@@ -1,10 +1,12 @@
 // Package index manages a workspace's local state directory (.smuggledata):
 //
 //   - state.json — machine state: which workspace this directory is
-//     (workspace_id) and this device's random per-workspace id (device),
-//     stamped onto a manifest as "last writer" attribution whenever this
-//     device pushes a change. No secrets: the account token and data key
-//     live in the OS keychain (see internal/keystore), not here.
+//     (workspace_id) and this machine's persistent device id (device, see
+//     internal/device — the same id across every workspace this machine
+//     touches), stamped onto a manifest as "last writer" attribution
+//     whenever this device pushes a change. No secrets: the account token
+//     and data key live in the OS keychain (see internal/keystore), not
+//     here.
 //   - base.json.gz — the last-synced manifest, used as the common ancestor
 //     for three-way conflict detection, gzip-compressed. It's the one file
 //     here whose size scales with the workspace (one entry per file), and
@@ -35,7 +37,10 @@ import (
 // kept by the keystore package. The KDF salt lives on the server.
 type State struct {
 	WorkspaceID string `json:"workspace_id"`
-	Device      string `json:"device"`
+	// Device is this machine's persistent device id (internal/device.Get),
+	// not generated per-workspace — the same physical machine keeps the
+	// same Device value across every workspace it touches.
+	Device string `json:"device"`
 }
 
 // Store provides access to a workspace's .smuggledata directory.
@@ -61,7 +66,10 @@ func (s *Store) statePath() string      { return filepath.Join(s.dir, "state.jso
 func (s *Store) basePath() string       { return filepath.Join(s.dir, "base.json.gz") }
 func (s *Store) legacyBasePath() string { return filepath.Join(s.dir, "base.json") }
 
-// NewDeviceID returns a fresh random device identifier.
+// NewDeviceID returns a fresh random device identifier, in the same shape as
+// internal/device.Get's persistent id. Used to fabricate State/Manifest
+// values in tests; real code should use internal/device instead, which
+// persists the id across calls.
 func NewDeviceID() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)

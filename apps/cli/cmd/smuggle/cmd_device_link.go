@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/smuggle-dev/smuggle/internal/device"
 	"github.com/smuggle-dev/smuggle/internal/devicelink"
 	"github.com/smuggle-dev/smuggle/internal/session"
 	"github.com/spf13/cobra"
@@ -13,10 +14,44 @@ import (
 func deviceCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "device",
-		Short: "Link a new device without typing your recovery key",
+		Short: "Link a new device without typing your recovery key, and manage this device's identity",
 	}
-	cmd.AddCommand(deviceLinkCmd(), deviceApproveCmd())
+	cmd.AddCommand(deviceLinkCmd(), deviceApproveCmd(), deviceStatusCmd(), deviceRenameCmd())
 	return cmd
+}
+
+func deviceStatusCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "status",
+		Short: "Show this machine's device id and name",
+		Long: "Every workspace this machine syncs stamps changes with the same device id\n" +
+			"and name, so \"last changed by\" attribution identifies a recognizable\n" +
+			"machine rather than a random per-workspace value. Rename it with\n" +
+			"`smuggle device rename`.",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			id, err := device.Get()
+			if err != nil {
+				return err
+			}
+			cmd.Printf("Name: %s\nID:   %s\n", id.Name, id.ID)
+			return nil
+		},
+	}
+}
+
+func deviceRenameCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "rename <name>",
+		Short: "Rename this device (e.g. \"Jamie's MacBook Pro\")",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := device.SetName(args[0]); err != nil {
+				return err
+			}
+			cmd.Printf("Renamed this device to %q.\n", args[0])
+			return nil
+		},
+	}
 }
 
 func deviceLinkCmd() *cobra.Command {
