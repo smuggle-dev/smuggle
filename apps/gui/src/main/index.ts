@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, Tray } from "electron";
 import { ensureDaemonRunning } from "./daemon";
 import type { RpcClient } from "./rpcClient";
 import type { RpcMethodName, RpcMethods } from "../shared/rpc";
@@ -44,6 +44,14 @@ ipcMain.handle(
   },
 );
 
+ipcMain.handle("dialog:pickDirectory", async () => {
+  const result = await dialog.showOpenDialog({
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+  return result.filePaths[0];
+});
+
 // The onboarding flow (and most of what's built so far) is a single
 // centered column, not a dense desktop layout — a narrow, phone-proportioned
 // window suits it better than a wide one with empty space on either side.
@@ -55,13 +63,17 @@ const WINDOW_MIN_WIDTH = 380;
 const WINDOW_MAX_WIDTH = 460;
 const WINDOW_MIN_HEIGHT = 640;
 
-function createWindow(): void {
+let mainWindow: BrowserWindow | null = null;
+let isQuitting = false;
+
+function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: WINDOW_WIDTH,
     height: WINDOW_HEIGHT,
     minWidth: WINDOW_MIN_WIDTH,
     maxWidth: WINDOW_MAX_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
+    show: false,
     titleBarStyle: "hiddenInset",
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
@@ -77,20 +89,77 @@ function createWindow(): void {
     console.log(`[renderer:${event.level}]`, event.message);
   });
 
+  // This is a menu-bar utility, not a document window — closing it (the red
+  // traffic light) should hide it, not quit the app or its background sync.
+  // Only the tray's "Quit smuggle" actually quits.
+  win.on("close", (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      win.hide();
+    }
+  });
+
+  win.once("ready-to-show", () => win.show());
+
   if (process.env.ELECTRON_RENDERER_URL) {
     win.loadURL(process.env.ELECTRON_RENDERER_URL);
   } else {
     win.loadFile(join(__dirname, "../renderer/index.html"));
   }
+
+  return win;
+}
+
+function showWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    mainWindow = createWindow();
+    return;
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray(): void {
+  // Electron treats a filename containing "Template" as a macOS template
+  // image automatically (recolored for light/dark menu bars, no manual
+  // nativeImage.setTemplateImage call needed). resources/ isn't bundled
+  // through electron-vite's asset pipeline — it's referenced by absolute
+  // path directly from the app's resources directory instead.
+  const iconPath = app.isPackaged
+    ? join(process.resourcesPath, "iconTemplate.png")
+    : join(__dirname, "../../resources/iconTemplate.png");
+  const tray = new Tray(iconPath);
+  tray.setToolTip("smuggle");
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Open smuggle", click: showWindow },
+      { type: "separator" },
+      {
+        label: "Quit smuggle",
+        click: () => {
+          isQuitting = true;
+          app.quit();
+        },
+      },
+    ]),
+  );
+  tray.on("click", showWindow);
 }
 
 app.whenReady().then(() => {
-  createWindow();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  // Tray-only, like the smuggle-tray app it replaces — no permanent Dock
+  // icon for a background sync utility that's mostly not being looked at.
+  if (process.platform === "darwin") app.dock?.hide();
+  createTray();
+  mainWindow = createWindow();
+  app.on("activate", () => showWindow());
+});
+
+app.on("before-quit", () => {
+  isQuitting = true;
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  // Never quit on window close — see the close handler above. The window
+  // is hidden, not destroyed, so "all closed" only fires on deliberate quit.
 });
