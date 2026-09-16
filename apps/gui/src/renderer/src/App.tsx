@@ -6,6 +6,7 @@ import Login from "./screens/Login";
 import Unlock from "./screens/Unlock";
 import DeviceLinkWaiting from "./screens/DeviceLinkWaiting";
 import Home from "./screens/Home";
+import WorkspaceDetail from "./screens/WorkspaceDetail";
 import ErrorBanner from "./components/ErrorBanner";
 import LogoLockup from "./components/LogoLockup";
 
@@ -68,7 +69,16 @@ export default function App() {
         />
       )}
 
-      {screen.name === "home" && <Home onLoggedOut={() => setScreen({ name: "login" })} />}
+      {screen.name === "home" && (
+        <Home
+          onLoggedOut={() => setScreen({ name: "login" })}
+          onOpenWorkspace={(dir) => setScreen({ name: "workspaceDetail", dir })}
+        />
+      )}
+
+      {screen.name === "workspaceDetail" && (
+        <WorkspaceDetail dir={screen.dir} onBack={() => setScreen({ name: "home" })} />
+      )}
     </main>
   );
 }

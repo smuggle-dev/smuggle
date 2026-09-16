@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import type { AuthStatusResult, DeviceStatusResult, WorkspaceInfo } from "../../../shared/rpc";
 import { useAsyncAction } from "../useAsyncAction";
+import { statusColor, statusLabel } from "../workspaceStatus";
 import ErrorBanner from "../components/ErrorBanner";
 import CreateWorkspaceForm from "../components/CreateWorkspaceForm";
 import icon from "../assets/icon.svg";
 
 interface Props {
   onLoggedOut: () => void;
+  onOpenWorkspace: (dir: string) => void;
 }
 
-// Placeholder home screen — Phase C replaces this with real sync status,
-// history, and member management. For now: the workspace list, creating a
-// new one, and logging out to re-test the onboarding loop.
-export default function Home({ onLoggedOut }: Props) {
+// Polls at the same cadence as the tray icon (src/main/trayStatus.ts) so the
+// two stay roughly in sync without either one driving the other.
+const POLL_INTERVAL_MS = 4000;
+
+export default function Home({ onLoggedOut, onOpenWorkspace }: Props) {
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -22,11 +25,18 @@ export default function Home({ onLoggedOut }: Props) {
   function refreshList() {
     window.api
       .rpc("workspace.list")
-      .then(setWorkspaces)
+      .then((ws) => {
+        setWorkspaces(ws);
+        setListError(null);
+      })
       .catch((err: unknown) => setListError((err as Error).message));
   }
 
-  useEffect(refreshList, []);
+  useEffect(() => {
+    refreshList();
+    const interval = setInterval(refreshList, POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, []);
   // Same id/name every workspace on this machine stamps as "last changed
   // by" — surfacing it here is just so a user can recognize their own
   // device; renaming it is a `smuggle device rename` CLI-only affordance
@@ -79,13 +89,18 @@ export default function Home({ onLoggedOut }: Props) {
               </div>
             )}
             {workspaces && workspaces.length > 0 && (
-              <ul>
+              <div>
                 {workspaces.map((w) => (
-                  <li key={w.dir}>
-                    {w.name ?? w.workspaceId ?? w.dir} {w.locked && "(locked)"}
-                  </li>
+                  <button key={w.dir} className="list-row" onClick={() => onOpenWorkspace(w.dir)}>
+                    <span className={`status-dot status-dot--${statusColor(w)}`} aria-hidden />
+                    <span className="title">{w.name ?? w.workspaceId ?? w.dir}</span>
+                    <small>{statusLabel(w)}</small>
+                    <span className="chevron" aria-hidden>
+                      &rsaquo;
+                    </span>
+                  </button>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
 
