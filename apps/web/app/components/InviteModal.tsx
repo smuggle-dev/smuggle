@@ -119,7 +119,7 @@ export default function InviteModal({ workspaceId, workspaceName, onClose }: Pro
             <input
               id="rk"
               type="text"
-              placeholder="DVBX-XXXX-XXXX-..."
+              placeholder="SMGG-XXXX-XXXX-..."
               value={recoveryKey}
               onChange={(e) => setRecoveryKey(e.target.value)}
               required

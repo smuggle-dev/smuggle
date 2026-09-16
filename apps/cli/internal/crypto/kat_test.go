@@ -8,10 +8,10 @@ import (
 )
 
 // TestCrossImplKAT verifies the browser crypto module (clientCrypto.ts, via
-// server/scripts/crypto-kat.mjs) matches this Go implementation: same recovery
+// apps/web/scripts/crypto-kat.mjs) matches this Go implementation: same recovery
 // verifier + wrap key, and a key it wrapped opens here. Run:
 //
-//	(cd server && node scripts/crypto-kat.mjs > /tmp/kat.json)
+//	(cd apps/web && node scripts/crypto-kat.mjs > /tmp/kat.json)
 //	SMUGGLE_KAT_JSON=/tmp/kat.json go test ./internal/crypto -run CrossImplKAT
 func TestCrossImplKAT(t *testing.T) {
 	path := os.Getenv("SMUGGLE_KAT_JSON")

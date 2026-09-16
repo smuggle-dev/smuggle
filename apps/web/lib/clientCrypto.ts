@@ -1,6 +1,6 @@
 // Browser-side end-to-end crypto. Runs in the user's browser so the password is
 // turned into keys locally and never sent to the server. It MUST match the Go
-// CLI (cli/internal/crypto) byte-for-byte so a wrapped key created here opens in
+// CLI (apps/cli/internal/crypto) byte-for-byte so a wrapped key created here opens in
 // the CLI and vice versa:
 //
 //   - Argon2id: time=1, memory=64MiB, parallelism=4, 32-byte output
@@ -62,7 +62,7 @@ async function hkdf(ikm: Uint8Array, info: string): Promise<Uint8Array> {
 
 // DeriveRecovery mirrors crypto.DeriveRecovery (recovery key is normalized).
 export async function deriveRecovery(recoveryKey: string, salt: Uint8Array) {
-  const norm = recoveryKey.toUpperCase().replace(/-/g, "").replace(/\s/g, "").replace(/^DVBX/, "");
+  const norm = recoveryKey.toUpperCase().replace(/-/g, "").replace(/\s/g, "").replace(/^SMGG/, "");
   const master = await argon2Master(norm, salt);
   return {
     authKey: await hkdf(master, "smuggle-rcv-auth-v1"),
@@ -116,7 +116,7 @@ export async function sealForRecipient(
   return out;
 }
 
-// Recovery key generation, mirroring the Go format (DVBX-XXXX-... Crockford b32).
+// Recovery key generation, mirroring the Go format (SMGG-XXXX-... Crockford b32).
 const RK_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 export function generateRecoveryKey(): string {
   const raw = randomBytes(32); // 256-bit — the sole secret protecting the account key
@@ -133,7 +133,7 @@ export function generateRecoveryKey(): string {
     }
   }
   if (bits > 0) enc += RK_ALPHABET[(value << (5 - bits)) & 31];
-  const groups = ["DVBX"];
+  const groups = ["SMGG"];
   for (let i = 0; i < enc.length; i += 4) groups.push(enc.slice(i, i + 4));
   return groups.join("-");
 }

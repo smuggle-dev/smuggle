@@ -88,8 +88,8 @@ func TestWrongRecoveryKeyFails(t *testing.T) {
 
 func TestRecoveryKeyFormat(t *testing.T) {
 	rk, _ := GenerateRecoveryKey()
-	if !strings.HasPrefix(rk, "DVBX-") {
-		t.Fatalf("recovery key should start with DVBX-: %q", rk)
+	if !strings.HasPrefix(rk, "SMGG-") {
+		t.Fatalf("recovery key should start with SMGG-: %q", rk)
 	}
 	if strings.ContainsAny(rk, "ILOU") {
 		t.Fatalf("recovery key should avoid ambiguous chars: %q", rk)

@@ -65,8 +65,8 @@ func DeriveKeys(passphrase string, salt []byte) (*Keys, error) {
 	}
 	master := argon2.IDKey([]byte(passphrase), salt, argonTime, argonMemory, argonThreads, KeySize)
 	return &Keys{
-		enc:  hkdfExpand(master, "devbox-enc-v1"),
-		name: hkdfExpand(master, "devbox-name-v1"),
+		enc:  hkdfExpand(master, "smuggle-enc-v1"),
+		name: hkdfExpand(master, "smuggle-name-v1"),
 	}, nil
 }
 

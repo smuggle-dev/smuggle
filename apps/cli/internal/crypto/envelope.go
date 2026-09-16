@@ -49,8 +49,8 @@ func KeysFromDataKey(dk []byte) (*Keys, error) {
 		return nil, fmt.Errorf("data key must be %d bytes, got %d", KeySize, len(dk))
 	}
 	return &Keys{
-		enc:  hkdfExpand(dk, "devbox-enc-v1"),
-		name: hkdfExpand(dk, "devbox-name-v1"),
+		enc:  hkdfExpand(dk, "smuggle-enc-v1"),
+		name: hkdfExpand(dk, "smuggle-name-v1"),
 	}, nil
 }
 
@@ -64,7 +64,7 @@ func DeriveRecovery(recoveryKey string, salt []byte) (authKey, wrapKey []byte, e
 		return nil, nil, fmt.Errorf("salt must be %d bytes", SaltSize)
 	}
 	master := argon2.IDKey([]byte(normalizeRecoveryKey(recoveryKey)), salt, argonTime, argonMemory, argonThreads, KeySize)
-	return hkdfExpand(master, "devbox-rcv-auth-v1"), hkdfExpand(master, "devbox-rcv-wrap-v1"), nil
+	return hkdfExpand(master, "smuggle-rcv-auth-v1"), hkdfExpand(master, "smuggle-rcv-wrap-v1"), nil
 }
 
 // GenerateRecoveryKey returns a user-facing recovery key in dashed groups.
@@ -74,7 +74,7 @@ func GenerateRecoveryKey() (string, error) {
 		return "", fmt.Errorf("generating recovery key: %w", err)
 	}
 	enc := rkEncoding.EncodeToString(raw)
-	groups := []string{"DVBX"}
+	groups := []string{"SMGG"}
 	for i := 0; i < len(enc); i += 4 {
 		end := i + 4
 		if end > len(enc) {
@@ -89,7 +89,7 @@ func normalizeRecoveryKey(s string) string {
 	s = strings.ToUpper(strings.TrimSpace(s))
 	s = strings.ReplaceAll(s, "-", "")
 	s = strings.ReplaceAll(s, " ", "")
-	return strings.TrimPrefix(s, "DVBX")
+	return strings.TrimPrefix(s, "SMGG")
 }
 
 // Seal encrypts plaintext with a raw 32-byte key using AES-256-GCM, prepending

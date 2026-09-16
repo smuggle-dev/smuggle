@@ -5,7 +5,7 @@
 //   node scripts/crypto-kat.mjs > /tmp/kat.json
 import { deriveRecovery, seal, b64encode } from "../lib/clientCrypto.ts";
 
-const recoveryKey = "DVBX-KAT0-KAT1-KAT2-KAT3-KAT4-KAT5-KAT6-KAT7";
+const recoveryKey = "SMGG-KAT0-KAT1-KAT2-KAT3-KAT4-KAT5-KAT6-KAT7";
 const salt = new Uint8Array(16);
 for (let i = 0; i < 16; i++) salt[i] = i;
 const accountKey = new Uint8Array(32);
