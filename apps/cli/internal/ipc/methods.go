@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/smuggle-dev/smuggle/internal/agent"
 	"github.com/smuggle-dev/smuggle/internal/config"
@@ -234,8 +235,28 @@ type workspaceInfo struct {
 	// gotten to it yet": Status can be absent on a fully unlocked workspace
 	// simply because the background agent hasn't reconciled it into its
 	// watch list on this tick (its Reconcile interval, not instant).
-	Locked bool           `json:"locked"`
-	Status *daemon.Status `json:"status,omitempty"`
+	Locked bool             `json:"locked"`
+	Status *workspaceStatus `json:"status,omitempty"`
+}
+
+// workspaceStatus is a JSON-safe, camelCase view of daemon.Status — that
+// type has no json tags (it's not meant to cross a wire on its own), so
+// marshaling it directly would send Go's exported field names (State,
+// LastSyncedAt, ...) instead of what every client-side type here expects.
+type workspaceStatus struct {
+	State        string      `json:"state"`
+	LastSyncedAt time.Time   `json:"lastSyncedAt"`
+	LastError    string      `json:"lastError,omitempty"`
+	LastResult   *syncResult `json:"lastResult,omitempty"`
+}
+
+func toWorkspaceStatus(st daemon.Status) workspaceStatus {
+	ws := workspaceStatus{State: st.State, LastSyncedAt: st.LastSyncedAt, LastError: st.LastError}
+	if st.LastResult != nil {
+		r := toSyncResult(st.LastResult)
+		ws.LastResult = &r
+	}
+	return ws
 }
 
 func handleWorkspaceList(_ context.Context, _ json.RawMessage) (any, error) {
@@ -265,8 +286,8 @@ func handleWorkspaceList(_ context.Context, _ json.RawMessage) (any, error) {
 			info.Locked = true
 		}
 		if st, ok := snap[dir]; ok {
-			st := st // copy out of the loop variable before taking its address
-			info.Status = &st
+			ws := toWorkspaceStatus(st)
+			info.Status = &ws
 		}
 		out = append(out, info)
 	}
