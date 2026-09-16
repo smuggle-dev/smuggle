@@ -55,12 +55,16 @@ is shown).
 
 **Phases:**
 
-- **Phase A — sidecar API.** Add status tracking to the daemon loop
-  (`apps/cli/internal/daemon`, `apps/cli/internal/agent` currently only log;
-  they need an in-memory per-workspace status map) and a new
-  `apps/cli/internal/ipc` package serving that plus auth/workspace/
-  device-link/member operations over the socket as JSON-RPC. This is the
-  dependency everything else sits on.
+- ✅ **Phase A — sidecar API.** `apps/cli/internal/daemon` / `agent` now
+  track live per-workspace status; `apps/cli/internal/ipc` serves it plus
+  auth (`status/login/register/logout/unlock/token/recover`), workspace
+  (`list/init/clone/syncNow/members.*`), and `device.link.*` over a Unix
+  socket as JSON-RPC. `smuggle daemon --all` starts it non-fatally. The
+  security-sensitive logic (login/register/recover, workspace lifecycle,
+  invite/revoke) was extracted into `internal/session` and
+  `internal/workspace/lifecycle.go` so the CLI and the socket API share one
+  implementation instead of two that can drift (as the HKDF label mismatch
+  above did). Windows support (named pipes) is stubbed, not implemented.
 - **Phase B — Electron shell + onboarding.** Scaffold the app, wire it to the
   sidecar, build register/login/recovery-key-display/unlock/device-link as
   real UI screens.
