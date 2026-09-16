@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smuggle — Brand &amp; UI Guidelines</title>
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF8F3; --surface: #F3F0E8; --surface-white: #FFFFFF; --border: #E4DFD3;
+    --text: #201D19; --text-muted: #6B6558; --text-soft: #45403A;
+    --moss: #2F6E4E; --gold: #D98E2B; --error: #B3432B; --on-moss: #FFFFFF;
+    --dark-bg: #15140F; --dark-surface: #1D1B15; --dark-border: #38352A;
+    --dark-text: #F3EFE4; --dark-text-muted: #A79E8C; --dark-moss: #4EA37B; --dark-gold: #E8A83D;
+    --dark-on-moss: #0B1F14;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-xl: 24px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body);
+    font-size: 16px; line-height: 1.5;
+  }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  code, .mono { font-family: var(--font-mono); }
+  a { color: var(--moss); }
+
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 13px; color: var(--moss);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; display: block;
+  }
+  .lede { font-size: 15px; color: var(--text-muted); max-width: 720px; line-height: 1.6; margin-top: 10px; }
+
+  /* nav */
+  nav {
+    position: sticky; top: 0; z-index: 10; background: rgba(250,248,243,0.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border); padding: 14px 40px; display: flex; align-items: center;
+    gap: 28px; flex-wrap: wrap;
+  }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 600; margin-right: 8px; }
+  nav .brand img { width: 24px; height: 24px; }
+  nav a.navlink { font-size: 13px; color: var(--text-soft); text-decoration: none; font-weight: 500; }
+  nav a.navlink:hover { color: var(--moss); }
+
+  section { padding: 88px 40px; max-width: 1180px; margin: 0 auto; scroll-margin-top: 60px; }
+  section + section { border-top: 1px solid var(--border); }
+
+  /* hero */
+  #hero {
+    background: var(--dark-bg); color: var(--dark-text); max-width: none; margin: 0;
+    padding: 100px 40px; position: relative; overflow: hidden; border: none;
+  }
+  #hero::before {
+    content: ""; position: absolute; top: -140px; right: -140px; width: 520px; height: 520px;
+    border-radius: 999px; background: radial-gradient(circle, rgba(78,163,123,0.16) 0%, rgba(78,163,123,0) 70%);
+  }
+  #hero::after {
+    content: ""; position: absolute; bottom: -180px; left: -100px; width: 480px; height: 480px;
+    border-radius: 999px; background: radial-gradient(circle, rgba(232,168,61,0.10) 0%, rgba(232,168,61,0) 70%);
+  }
+  #hero .inner { position: relative; max-width: 1100px; margin: 0 auto; }
+  #hero .logo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 48px; }
+  #hero .logo-row .mark {
+    width: 52px; height: 52px; border-radius: 15px; background: var(--dark-text);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #hero .logo-row .mark img { width: 34px; height: 34px; }
+  #hero .logo-row .wordmark { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+  #hero h1 { font-size: 56px; line-height: 1.08; max-width: 880px; letter-spacing: -0.01em; }
+  #hero .lede { color: var(--dark-text-muted); font-size: 19px; max-width: 700px; margin-top: 22px; }
+  #hero .principles { display: flex; gap: 16px; margin-top: 56px; flex-wrap: wrap; }
+  #hero .principle {
+    flex: 1; min-width: 220px; background: var(--dark-surface); border: 1px solid var(--dark-border);
+    border-radius: var(--r-lg); padding: 20px 22px;
+  }
+  #hero .principle h3 { font-size: 16px; margin-bottom: 6px; }
+  #hero .principle p { font-size: 14px; color: var(--dark-text-muted); line-height: 1.55; }
+
+  /* color */
+  .swatch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; margin-top: 32px; }
+  .swatch-col { display: flex; flex-direction: column; gap: 12px; }
+  .swatch-col.dark { background: var(--dark-bg); border-radius: var(--r-xl); padding: 24px 26px; color: var(--dark-text); }
+  .swatch-col-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 4px; }
+  .swatch-col.dark .swatch-col-title { color: var(--dark-text-muted); }
+  .swatch { display: flex; align-items: center; gap: 14px; }
+  .swatch .chip { width: 56px; height: 56px; border-radius: var(--r-md); flex-shrink: 0; border: 1px solid var(--border); }
+  .swatch .name { font-weight: 500; font-size: 14px; }
+  .swatch .hex { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+  .swatch-col.dark .hex { color: var(--dark-text-muted); }
+  .rules { display: flex; flex-direction: column; gap: 12px; margin-top: 32px; }
+  .rule-card { background: var(--surface); border-radius: var(--r-lg); padding: 16px 18px; font-size: 14px; line-height: 1.6; }
+
+  /* type */
+  .type-demo { display: flex; gap: 48px; margin-top: 32px; align-items: flex-start; flex-wrap: wrap; }
+  .type-demo .sample { flex: 1.3; min-width: 340px; display: flex; flex-direction: column; gap: 18px; }
+  .type-demo .sample h2 { font-size: 44px; line-height: 1.08; letter-spacing: -0.01em; }
+  .type-demo .sample p { font-size: 18px; color: var(--text-soft); line-height: 1.55; }
+  .key-chip {
+    font-family: var(--font-mono); font-size: 15px; background: var(--dark-bg); color: var(--dark-gold);
+    padding: 13px 16px; border-radius: var(--r-md); width: fit-content;
+  }
+  .scale { flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 0; }
+  .scale-row { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--border); padding: 10px 0; }
+  .scale-row .label { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); width: 64px; flex-shrink: 0; }
+
+  /* spacing */
+  .spacing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 32px; }
+  .space-row { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
+  .space-bar { height: 16px; background: var(--moss); border-radius: 2px; }
+  .space-row .label { font-family: var(--font-mono); font-size: 13px; }
+  .radius-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .radius-box { width: 52px; height: 40px; background: var(--surface); border: 1px solid var(--border); flex-shrink: 0; }
+  .elev-card { background: var(--surface-white); border-radius: var(--r-md); padding: 16px; margin-bottom: 16px; font-size: 14px; font-weight: 500; }
+
+  /* mascot */
+  .mascot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 24px; }
+  .mascot-card {
+    background: var(--surface); border-radius: var(--r-lg); padding: 22px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .mascot-card img { width: 52px; height: 52px; opacity: 0.85; }
+  .mascot-card .t { font-size: 13px; font-weight: 500; }
+  .mascot-card .d { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .never-box {
+    background: var(--dark-bg); color: var(--dark-text); border-radius: var(--r-md); padding: 16px 18px;
+    font-size: 13px; line-height: 1.6; margin-top: 16px;
+  }
+  .never-box strong { color: var(--dark-gold); }
+  .icon-row { display: flex; gap: 22px; justify-content: center; padding: 24px 0; background: var(--surface-white); border: 1px solid var(--border); border-radius: var(--r-lg); }
+
+  /* components */
+  #components { background: var(--dark-bg); color: var(--dark-text); max-width: none; }
+  #components .inner { max-width: 1180px; margin: 0 auto; }
+  #components .eyebrow { color: var(--dark-moss); }
+  .comp-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; margin-top: 32px; }
+  .comp-label { font-size: 12px; font-weight: 600; color: #8a8272; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+  .btn { display: inline-flex; align-items: center; border-radius: var(--r-md); font-size: 14px; font-weight: 600; padding: 10px 18px; cursor: pointer; border: none; font-family: var(--font-body); }
+  .btn-primary { background: var(--dark-moss); color: var(--dark-on-moss); }
+  .btn-secondary { background: transparent; border: 1px solid var(--dark-border); color: var(--dark-text); font-weight: 550; }
+  .btn-text { background: none; color: var(--dark-moss); font-weight: 550; padding: 9px 4px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 7px; background: var(--dark-surface); border: 1px solid var(--dark-border); border-radius: 999px; padding: 6px 12px 6px 10px; font-size: 13px; }
+  .dot { width: 7px; height: 7px; border-radius: 999px; }
+  .recovery-card { background: var(--dark-surface); border-radius: var(--r-xl); padding: 24px 26px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 14px; }
+  .recovery-key-box { font-family: var(--font-mono); font-size: 15px; background: var(--dark-bg); border: 1px solid var(--dark-gold); color: var(--dark-gold); border-radius: var(--r-md); padding: 13px 15px; word-break: break-all; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #D8D2C4; }
+  .check { width: 16px; height: 16px; border-radius: 4px; background: var(--dark-moss); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  input[type=text].demo-input { font-family: var(--font-body); font-size: 14px; padding: 9px 12px; border-radius: var(--r-sm); border: 1px solid var(--dark-border); background: var(--dark-surface); color: var(--dark-text); width: 100%; }
+  input[type=text].demo-input.focus { border: 2px solid var(--dark-moss); padding: 8px 11px; }
+  label.demo-label { font-size: 13px; font-weight: 500; margin-bottom: 5px; color: #D8D2C4; display: block; }
+
+  /* applied */
+  .device-row { display: flex; gap: 40px; margin-top: 32px; justify-content: center; flex-wrap: wrap; }
+  .device { width: 340px; }
+  .device-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-align: center; margin-bottom: 12px; }
+  .device-frame { background: var(--dark-bg); border-radius: 20px; padding: 20px 0 28px; box-shadow: 0 16px 40px rgba(32,29,25,0.18); color: var(--dark-text); }
+  .device-dots { display: flex; gap: 6px; padding: 0 16px 16px; }
+  .device-dots span { width: 10px; height: 10px; border-radius: 999px; background: var(--dark-border); }
+  .device-body { padding: 8px 30px 0; display: flex; flex-direction: column; gap: 18px; }
+  .device-logo { display: flex; align-items: center; gap: 10px; }
+  .device-logo .mark { width: 32px; height: 32px; border-radius: 9px; background: var(--dark-text); display: flex; align-items: center; justify-content: center; }
+  .device-logo .mark img { width: 20px; height: 20px; }
+  .device-logo span { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
+
+  footer { padding: 40px; text-align: center; font-size: 13px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand"><img src="icon.svg" alt=""> smuggle</div>
+  <a class="navlink" href="#color">Color</a>
+  <a class="navlink" href="#typography">Typography</a>
+  <a class="navlink" href="#spacing">Spacing</a>
+  <a class="navlink" href="#mascot">Mascot</a>
+  <a class="navlink" href="#components">Components</a>
+  <a class="navlink" href="#applied">Applied</a>
+</nav>
+
+<section id="hero">
+  <div class="inner">
+    <div class="logo-row">
+      <div class="mark"><img src="icon.svg" alt="smuggle"></div>
+      <div class="wordmark">smuggle</div>
+    </div>
+    <span class="eyebrow" style="color: var(--dark-gold);">Brand &amp; UI Guidelines — v1</span>
+    <h1>A trash&#8209;panda&#8217;s guide to end&#8209;to&#8209;end encryption.</h1>
+    <p class="lede">smuggle is a raccoon sneaking your files past everyone but you — playful mark, dead-serious cryptography. The UI should feel the same way: warm, confident, a little mischievous, never precious about it.</p>
+    <div class="principles">
+      <div class="principle"><h3>Trustworthy first</h3><p>Zero-knowledge crypto is the entire pitch. Every screen should read as precise and calm — no dark patterns, no manufactured urgency.</p></div>
+      <div class="principle"><h3>Warm, not corporate</h3><p>The raccoon earns its keep: dry humor in empty states and success moments, never in error states or anything security-critical.</p></div>
+      <div class="principle"><h3>Built for developers</h3><p>Monospace where precision matters (keys, IDs, paths), generous whitespace, dark-mode-first — this audience lives in a terminal.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="color">
+  <span class="eyebrow">01 — Color</span>
+  <h2 style="font-size: 32px;">Moss &amp; lantern, on warm neutrals</h2>
+  <p class="lede">Moss green is the primary action color — richer and more grounded than a default SaaS green. Lantern gold is reserved for things that deserve a second look: the recovery key, warnings, a raccoon&#8217;s eye-shine. Never pure black or pure white — everything sits on a warm, paper-like neutral.</p>
+
+  <div class="swatch-grid">
+    <div class="swatch-col">
+      <div class="swatch-col-title">Light mode</div>
+      <div class="swatch"><div class="chip" style="background:#FAF8F3"></div><div><div class="name">Background</div><div class="hex">#FAF8F3</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#F3F0E8"></div><div><div class="name">Surface (cards)</div><div class="hex">#F3F0E8</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#201D19"></div><div><div class="name">Text primary</div><div class="hex">#201D19</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#2F6E4E"></div><div><div class="name">Moss (accent)</div><div class="hex">#2F6E4E</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#D98E2B"></div><div><div class="name">Lantern gold</div><div class="hex">#D98E2B</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#B3432B"></div><div><div class="name">Error</div><div class="hex">#B3432B</div></div></div>
+    </div>
+    <div class="swatch-col dark">
+      <div class="swatch-col-title">Dark mode (primary)</div>
+      <div class="swatch"><div class="chip" style="background:#15140F;border-color:#38352A"></div><div><div class="name">Background</div><div class="hex">#15140F</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#1D1B15;border-color:#38352A"></div><div><div class="name">Surface (cards)</div><div class="hex">#1D1B15</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#F3EFE4;border-color:#38352A"></div><div><div class="name">Text primary</div><div class="hex">#F3EFE4</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#4EA37B;border-color:#38352A"></div><div><div class="name">Moss (accent)</div><div class="hex">#4EA37B</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#E8A83D;border-color:#38352A"></div><div><div class="name">Lantern gold</div><div class="hex">#E8A83D</div></div></div>
+      <div class="swatch"><div class="chip" style="background:#E0674A;border-color:#38352A"></div><div><div class="name">Error</div><div class="hex">#E0674A</div></div></div>
+    </div>
+  </div>
+
+  <div class="rules">
+    <div class="rule-card"><strong>Moss</strong> is the only color for primary actions and links. One accent per screen keeps focus obvious.</div>
+    <div class="rule-card"><strong>Gold</strong> marks something worth pausing for — the recovery key reveal, a quota warning, a device-link fingerprint. Never for routine UI.</div>
+    <div class="rule-card">Text on moss or gold fills must be <strong>#FFFFFF</strong> / <strong>#15140F</strong> respectively — both verified ≥4.5:1.</div>
+    <div class="rule-card">Dark mode is the <strong>primary</strong> target, not an afterthought — this audience runs dark terminals. Design there first.</div>
+  </div>
+</section>
+
+<section id="typography">
+  <span class="eyebrow">02 — Typography</span>
+  <h2 style="font-size: 32px;">Three faces, one job each</h2>
+  <p class="lede">Space Grotesk for anything that should feel like a decision (headings, the wordmark). IBM Plex Sans for everything you read. IBM Plex Mono for anything that must be copied character-for-character — recovery keys, workspace IDs, file paths.</p>
+
+  <div class="type-demo">
+    <div class="sample">
+      <h2>Aa Sync without a single plaintext byte</h2>
+      <p>Your password never leaves this device. Your files never leave it unencrypted. The server holds ciphertext it cannot read — that&rsquo;s the whole design, not a footnote.</p>
+      <div class="key-chip">SMGG-EBC5-GZ8K-KWAN-FN1E</div>
+    </div>
+    <div class="scale">
+      <div class="swatch-col-title">Type scale</div>
+      <div class="scale-row"><div class="label">display</div><div style="font-family:var(--font-display);font-weight:600;font-size:44px;">52/60</div></div>
+      <div class="scale-row"><div class="label">h2</div><div style="font-family:var(--font-display);font-weight:600;font-size:32px;">32/40</div></div>
+      <div class="scale-row"><div class="label">h4</div><div style="font-family:var(--font-display);font-weight:600;font-size:20px;">20/28</div></div>
+      <div class="scale-row"><div class="label">body</div><div style="font-size:16px;">16/24</div></div>
+      <div class="scale-row"><div class="label">small</div><div style="font-size:14px;">14/20</div></div>
+      <div class="scale-row" style="border-bottom:none;"><div class="label">mono</div><div class="mono" style="font-size:15px;">15/24</div></div>
+      <div class="rule-card" style="margin-top:16px;">Weights: 400/500 body, 600 emphasis, 600/700 display only. Never italic for UI copy — reserve it for the odd bit of raccoon commentary in empty states.</div>
+    </div>
+  </div>
+</section>
+
+<section id="spacing">
+  <span class="eyebrow">03 — Spacing, radius, elevation</span>
+  <h2 style="font-size: 32px;">8px rhythm, generous rounding</h2>
+  <p class="lede">The mark&rsquo;s own folder and ears are rounded, not sharp — the whole UI should echo that. Corners get softer the more &ldquo;contained&rdquo; the element is: inputs are subtle, cards are soft, the recovery-key reveal is the roundest thing on screen.</p>
+
+  <div class="spacing-grid">
+    <div>
+      <div class="swatch-col-title">Spacing scale (px)</div>
+      <div class="space-row"><div class="space-bar" style="width:4px"></div><div class="label">4 — micro (icon gaps)</div></div>
+      <div class="space-row"><div class="space-bar" style="width:8px"></div><div class="label">8 — tight</div></div>
+      <div class="space-row"><div class="space-bar" style="width:16px"></div><div class="label">16 — default gap</div></div>
+      <div class="space-row"><div class="space-bar" style="width:24px"></div><div class="label">24 — section gap</div></div>
+      <div class="space-row"><div class="space-bar" style="width:32px"></div><div class="label">32 — card padding</div></div>
+      <div class="space-row"><div class="space-bar" style="width:48px"></div><div class="label">48 — screen padding</div></div>
+      <div class="space-row"><div class="space-bar" style="width:64px"></div><div class="label">64 — between major blocks</div></div>
+    </div>
+    <div>
+      <div class="swatch-col-title">Radius scale</div>
+      <div class="radius-row"><div class="radius-box" style="border-radius:6px"></div><div style="font-size:14px;"><strong>sm · 6px</strong> — inputs, checkboxes</div></div>
+      <div class="radius-row"><div class="radius-box" style="border-radius:10px"></div><div style="font-size:14px;"><strong>md · 10px</strong> — buttons, badges</div></div>
+      <div class="radius-row"><div class="radius-box" style="border-radius:16px"></div><div style="font-size:14px;"><strong>lg · 16px</strong> — cards, panels</div></div>
+      <div class="radius-row"><div class="radius-box" style="border-radius:24px"></div><div style="font-size:14px;"><strong>xl · 24px</strong> — recovery key, modals</div></div>
+    </div>
+    <div>
+      <div class="swatch-col-title">Elevation</div>
+      <div class="elev-card" style="background:var(--bg);border:1px solid var(--border);box-shadow:0 1px 2px rgba(32,29,25,0.04);">Flat — default surface</div>
+      <div class="elev-card" style="box-shadow:0 4px 16px rgba(32,29,25,0.08);">Raised — popovers, tooltips</div>
+      <div class="elev-card" style="box-shadow:0 12px 32px rgba(32,29,25,0.14);">Floating — modals, recovery key reveal</div>
+      <div class="rule-card">No borders + shadow together except modals — pick one per surface.</div>
+    </div>
+  </div>
+</section>
+
+<section id="mascot">
+  <span class="eyebrow">04 — Mascot &amp; iconography</span>
+  <h2 style="font-size: 32px;">The raccoon shows up at the door, not in the room</h2>
+  <p class="lede">He&rsquo;s the app icon and the handful of moments worth a smile — never a persistent UI chrome element, and never anywhere near an error, a security warning, or the recovery key itself. Everyday icons are plain two-color stroke work; he&rsquo;s reserved for empty states and &ldquo;you did it&rdquo; beats.</p>
+
+  <div class="mascot-grid">
+    <div class="mascot-card"><img src="icon.svg" alt=""><div class="t">Empty workspace list</div><div class="d">&ldquo;Nothing here yet. He&rsquo;s not hiding anything — promise.&rdquo;</div></div>
+    <div class="mascot-card"><img src="icon.svg" alt=""><div class="t">First sync complete</div><div class="d">A brief, quiet celebration — not a modal, not confetti.</div></div>
+    <div class="mascot-card"><img src="icon.svg" alt=""><div class="t">macOS Dock &amp; tray</div><div class="d">The one place he&rsquo;s permanent — he <em>is</em> the app icon.</div></div>
+  </div>
+  <div class="never-box"><strong>Never:</strong> on the recovery key screen, in error/conflict states, on the login form, anywhere billing is discussed. Those moments need to read as competent, not cute.</div>
+
+  <div style="margin-top: 32px;">
+    <div class="swatch-col-title">Everyday iconography</div>
+    <div class="icon-row">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#201D19" stroke-width="1.6"><path d="M12 3l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#201D19" stroke-width="1.6"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#201D19" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F6E4E" stroke-width="1.6"><path d="M20 6L9 17l-5-5"/></svg>
+    </div>
+    <p class="lede" style="margin-top:14px;">1.5&#8211;1.6px stroke, round joins, 24px grid, no fill except the rare confirmed/success glyph in moss. Status dots (sync state) are filled circles, 8px, in moss / gold / error — never the raccoon standing in for a status icon.</p>
+  </div>
+</section>
+
+<section id="components">
+  <div class="inner">
+    <span class="eyebrow">05 — Components</span>
+    <h2 style="font-size: 32px; color: var(--dark-text);">Core kit, dark mode</h2>
+
+    <div class="comp-grid">
+      <div>
+        <div class="comp-label">Buttons</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:24px;">
+          <button class="btn btn-primary">Create account</button>
+          <button class="btn btn-secondary">Cancel</button>
+          <button class="btn btn-text">Skip for now</button>
+        </div>
+        <div class="comp-label">Inputs</div>
+        <div style="max-width:280px;margin-bottom:24px;">
+          <label class="demo-label">Email</label>
+          <input class="demo-input" type="text" placeholder="you@example.com" style="margin-bottom:10px;">
+          <label class="demo-label">Recovery key</label>
+          <input class="demo-input focus" type="text" value="focused — ring in moss">
+        </div>
+        <div class="comp-label">Sync status</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div class="status-pill"><div class="dot" style="background:var(--dark-moss)"></div>Idle — up to date</div>
+          <div class="status-pill"><div class="dot" style="background:var(--dark-gold)"></div>Syncing&#8230;</div>
+          <div class="status-pill"><div class="dot" style="background:#E0674A"></div>Conflict — 1 file</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="comp-label">Recovery key reveal</div>
+        <div class="recovery-card">
+          <div style="font-family:var(--font-display);font-weight:600;font-size:17px;">Save your recovery key</div>
+          <div style="font-size:13px;color:var(--dark-text-muted);line-height:1.5;">It&rsquo;s never shown again — save it in a password manager now.</div>
+          <div class="recovery-key-box">SMGG-EBC5-GZ8K-KWAN-FN1E</div>
+          <div class="check-row"><div class="check"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#0B1F14" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>I&rsquo;ve saved my recovery key somewhere safe</div>
+          <button class="btn btn-primary" style="justify-content:center;margin-top:4px;">Continue</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="comp-label">Cards &amp; empty state</div>
+        <div style="background:var(--dark-surface);border:1px solid var(--dark-border);border-radius:var(--r-lg);padding:20px;margin-bottom:16px;">
+          <div style="font-weight:600;font-size:15px;">acme/api-server</div>
+          <div style="font-size:13px;color:var(--dark-text-muted);margin-top:4px;">3 collaborators &#183; synced 2m ago</div>
+        </div>
+        <div style="background:var(--dark-surface);border:1px dashed var(--dark-border);border-radius:var(--r-lg);padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
+          <img src="icon.svg" style="width:44px;height:44px;opacity:0.7;filter:invert(1) brightness(1.4);">
+          <div style="font-size:13px;color:var(--dark-text-muted);">No workspaces yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="applied">
+  <span class="eyebrow">06 — Applied to the real onboarding flow</span>
+  <h2 style="font-size: 32px;">Same screens, restyled — not redesigned</h2>
+  <p class="lede">These are the actual apps/gui Welcome and Register screens from Phase B, in the new visual language. The flow and copy don&rsquo;t change — this is what applying the system looks like in practice.</p>
+
+  <div class="device-row">
+    <div class="device">
+      <div class="device-title">Welcome</div>
+      <div class="device-frame">
+        <div class="device-dots"><span></span><span></span><span></span></div>
+        <div class="device-body">
+          <div class="device-logo"><div class="mark"><img src="icon.svg" alt=""></div><span>smuggle</span></div>
+          <p style="font-size:14px;color:var(--dark-text-muted);line-height:1.5;">Continuous, end-to-end-encrypted folder sync.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;padding-bottom:8px;">
+            <button class="btn btn-primary" style="justify-content:center;padding:12px;">Create an account</button>
+            <button class="btn btn-secondary" style="justify-content:center;padding:11px;">I already have an account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="device">
+      <div class="device-title">Recovery key reveal</div>
+      <div class="device-frame">
+        <div class="device-dots"><span></span><span></span><span></span></div>
+        <div class="device-body" style="padding:8px 26px 8px;">
+          <div style="font-family:var(--font-display);font-weight:600;font-size:19px;">Save your recovery key</div>
+          <p style="font-size:13px;color:var(--dark-text-muted);line-height:1.5;">This is the only way to unlock smuggle on a new device. It&rsquo;s never shown again.</p>
+          <div class="recovery-key-box" style="font-size:14px;">SMGG-EBC5-GZ8K-KWAN-FN1E-N9H4-DAY8</div>
+          <div class="check-row" style="align-items:flex-start;"><div class="check" style="margin-top:1px;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#0B1F14" stroke-width="3.5"><path d="M20 6L9 17l-5-5"/></svg></div>I&rsquo;ve saved my recovery key somewhere safe</div>
+          <button class="btn btn-primary" style="justify-content:center;padding:12px;margin-top:8px;margin-bottom:8px;">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="device" style="width:300px;display:flex;flex-direction:column;gap:16px;justify-content:center;">
+      <div style="background:var(--surface-white);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px 22px;">
+        <div style="font-weight:600;font-size:14px;margin-bottom:6px;">What actually changed</div>
+        <div style="font-size:13px;color:var(--text-soft);line-height:1.6;">Dark surface, moss action color, gold on the one screen that deserves it, rounder corners, Space Grotesk on the wordmark and headings. No new screens, no new steps.</div>
+      </div>
+      <div style="background:var(--surface-white);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px 22px;">
+        <div style="font-weight:600;font-size:14px;margin-bottom:6px;">Next</div>
+        <div style="font-size:13px;color:var(--text-soft);line-height:1.6;">Once approved, restyle Login, Unlock, and the device-link waiting screen the same way, then carry this into Phase C&rsquo;s workspace list and settings.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>smuggle brand &amp; UI guidelines v1 &middot; see also <a href="GUIDELINES.md">GUIDELINES.md</a> and <a href="tokens.json">tokens.json</a></footer>
+
+</body>
+</html>
