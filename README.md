@@ -72,8 +72,8 @@ All encryption happens on **your device**. The server stores **only ciphertext**
 
 ## 📂 Project Structure
 
-- `cli/` — The `smuggle` CLI and sync daemon (written in Go).
-- `server/` — The zero-knowledge backend and web dashboard (Next.js).
+- `apps/cli/` — The `smuggle` CLI and sync daemon (written in Go).
+- `apps/web/` — The zero-knowledge backend and web dashboard (Next.js).
 - `docs/` — Architecture, service details, and roadmap.
 - `scripts/` — Automation and e2e testing scripts.
 

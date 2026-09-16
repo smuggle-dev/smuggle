@@ -1,23 +1,24 @@
-# Compiled binaries (the SOURCE lives in cli/cmd/smuggle/ — do NOT ignore that).
+# Compiled binaries (the SOURCE lives in apps/cli/cmd/smuggle/ — do NOT ignore that).
 # Anchored paths only, so we never match the cmd/smuggle source directory.
 /bin/
-/cli/smuggle
-/cli/cmd/smuggle/smuggle
-# goreleaser output — unanchored so a stray dist/ (e.g. run from cli/) is ignored.
+/apps/cli/smuggle
+/apps/cli/cmd/smuggle/smuggle
+# goreleaser output — unanchored so a stray dist/ (e.g. run from apps/cli/) is ignored.
 dist/
 
 # Server
-server/node_modules/
-server/.next/
-server/.data/
-server/next-env.d.ts
+apps/web/node_modules/
+apps/web/.next/
+apps/web/.data/
+apps/web/next-env.d.ts
 
 # OS
 .DS_Store
 
 # local env (secrets)
-server/.env
-server/.env*.local
+apps/web/.env
+apps/web/.env*.local
 
 # Local Claude Code tooling state (worktrees, session data) — not project source
 /.claude/
+.vercel

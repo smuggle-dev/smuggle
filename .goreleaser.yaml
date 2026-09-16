@@ -10,7 +10,7 @@ project_name: smuggle
 # consistent, OS-appropriate set of artifacts.
 builds:
   - id: smuggle-darwin
-    dir: cli
+    dir: apps/cli
     main: ./cmd/smuggle
     binary: smuggle
     env: [CGO_ENABLED=0]
@@ -20,7 +20,7 @@ builds:
       - -s -w -X main.version={{ .Version }}
 
   - id: smuggle-windows
-    dir: cli
+    dir: apps/cli
     main: ./cmd/smuggle
     binary: smuggle
     env: [CGO_ENABLED=0]
@@ -30,7 +30,7 @@ builds:
       - -s -w -X main.version={{ .Version }}
 
   - id: smuggle-linux
-    dir: cli
+    dir: apps/cli
     main: ./cmd/smuggle
     binary: smuggle
     env: [CGO_ENABLED=0]
@@ -41,7 +41,7 @@ builds:
 
   # macOS tray: needs CGO (Cocoa).
   - id: smuggle-tray
-    dir: cli
+    dir: apps/cli
     main: ./cmd/smuggle-tray
     binary: smuggle-tray
     goos: [darwin]
@@ -58,7 +58,7 @@ builds:
 
   # Windows tray: pure-syscall (CGO off) + GUI subsystem so no console window.
   - id: smuggle-tray-windows
-    dir: cli
+    dir: apps/cli
     main: ./cmd/smuggle-tray
     binary: smuggle-tray
     goos: [windows]

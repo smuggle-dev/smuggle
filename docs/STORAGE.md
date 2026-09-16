@@ -1,7 +1,7 @@
 # Storage backends
 
 The backend stores two kinds of data behind separate, independently swappable
-interfaces (`server/lib/store.ts`):
+interfaces (`apps/web/lib/store.ts`):
 
 | Seam | Holds | Production | Local dev |
 |------|-------|-----------|-----------|
@@ -46,9 +46,9 @@ Blobs are keyed `workspaces/<id>/blobs/<blobId>`. For an S3-compatible endpoint
 
 ## Local development
 
-Copy `server/.env.example` to `server/.env.local` (gitignored) and fill in
+Copy `apps/web/.env.example` to `apps/web/.env.local` (gitignored) and fill in
 whichever backends you want. Omit everything to use the filesystem store under
-`server/.data`. `npm run dev` auto-loads `.env.local`.
+`apps/web/.data`. `npm run dev` auto-loads `.env.local`.
 
 ## Verifying
 

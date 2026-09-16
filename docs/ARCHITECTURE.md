@@ -30,7 +30,7 @@ Deliberately separate, with **two distinct secrets**:
   links against an already-unlocked device (below) to get the account key
   without retyping it.
 
-### Device linking (`cli/internal/devicelink`)
+### Device linking (`apps/cli/internal/devicelink`)
 
 An alternative to typing the recovery key on every device: an already-unlocked
 device hands its account key to a brand-new one over a channel the server can
@@ -80,7 +80,7 @@ changes never touch the keys, so they can't break decryption.
     Content-addressing gives dedup; the HMAC means the server can't confirm
     whether a known file is present.
 - The **manifest is encrypted too**, so paths and filenames never reach the
-  server. (See `cli/internal/crypto`.)
+  server. (See `apps/cli/internal/crypto`.)
 
 ## Data model
 
@@ -91,7 +91,7 @@ changes never touch the keys, so they can't break decryption.
   `.smuggledata/base.json`), **local** (scanned from disk now), **remote** (latest
   from the server, decrypted).
 
-## Sync loop (`cli/internal/sync`)
+## Sync loop (`apps/cli/internal/sync`)
 
 1. **Scan** the workspace honouring `.smuggle` ignore rules → `local` manifest.
    Unchanged files (same size+mtime as base) reuse their cached blob id.
@@ -107,11 +107,11 @@ changes never touch the keys, so they can't break decryption.
    `parent_version`. A `409` (someone pushed first) triggers a re-read + retry.
 5. Persist the merged manifest as the new base.
 
-The daemon (`cli/internal/daemon`) wraps this: it debounces fsnotify events to
+The daemon (`apps/cli/internal/daemon`) wraps this: it debounces fsnotify events to
 push promptly and polls on an interval to pull other devices' changes (the MVP
 has no server push channel — see roadmap).
 
-## Backend (`server/`)
+## Backend (`apps/web/`)
 
 Next.js route handlers over a `Store` interface:
 

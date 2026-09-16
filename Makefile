@@ -23,19 +23,19 @@ build: build-cli build-tray
 ## build-cli: build just the smuggle CLI into ./bin/smuggle
 .PHONY: build-cli
 build-cli:
-	go build -C cli -ldflags "$(LDFLAGS)" -o "$(BIN)/smuggle" ./cmd/smuggle
+	go build -C apps/cli -ldflags "$(LDFLAGS)" -o "$(BIN)/smuggle" ./cmd/smuggle
 	@echo "built $(BIN)/smuggle"
 
 ## build-tray: build the macOS tray app into ./bin/smuggle-tray (needs CGO)
 .PHONY: build-tray
 build-tray:
-	CGO_ENABLED=1 go build -C cli -ldflags "-s -w" -o "$(BIN)/smuggle-tray" ./cmd/smuggle-tray
+	CGO_ENABLED=1 go build -C apps/cli -ldflags "-s -w" -o "$(BIN)/smuggle-tray" ./cmd/smuggle-tray
 	@echo "built $(BIN)/smuggle-tray"
 
 ## tray-windows: cross-compile the Windows tray (.exe, no console window)
 .PHONY: tray-windows
 tray-windows:
-	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -C cli -ldflags "-s -w -H=windowsgui" -o "$(BIN)/smuggle-tray.exe" ./cmd/smuggle-tray
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -C apps/cli -ldflags "-s -w -H=windowsgui" -o "$(BIN)/smuggle-tray.exe" ./cmd/smuggle-tray
 	@echo "built $(BIN)/smuggle-tray.exe"
 
 ## app: bundle the macOS tray as ./bin/Smuggle.app (Spotlight-launchable)
@@ -50,13 +50,13 @@ install: install-cli install-tray
 ## install-cli: go install just the smuggle CLI to GOPATH/bin (on your PATH)
 .PHONY: install-cli
 install-cli:
-	go install -C cli -ldflags "$(LDFLAGS)" ./cmd/smuggle
+	go install -C apps/cli -ldflags "$(LDFLAGS)" ./cmd/smuggle
 	@echo "installed smuggle to $$(go env GOPATH)/bin"
 
 ## install-tray: go install the macOS tray app to GOPATH/bin (needs CGO)
 .PHONY: install-tray
 install-tray:
-	CGO_ENABLED=1 go install -C cli -ldflags "-s -w" ./cmd/smuggle-tray
+	CGO_ENABLED=1 go install -C apps/cli -ldflags "-s -w" ./cmd/smuggle-tray
 	@echo "installed smuggle-tray to $$(go env GOPATH)/bin"
 
 # ---- test / quality -------------------------------------------------------
@@ -64,44 +64,44 @@ install-tray:
 ## test: run Go unit + integration tests
 .PHONY: test
 test:
-	go test -C cli ./...
+	go test -C apps/cli ./...
 
 ## e2e: run the full end-to-end test against a running backend
 .PHONY: e2e
 e2e: build-cli
-	DEVBOX="$(BIN)/smuggle" bash scripts/e2e.sh
+	SMUGGLE="$(BIN)/smuggle" bash scripts/e2e.sh
 
 ## fmt: format all Go code
 .PHONY: fmt
 fmt:
-	go fmt -C cli ./...
+	go fmt -C apps/cli ./...
 
 ## vet: run go vet
 .PHONY: vet
 vet:
-	go vet -C cli ./...
+	go vet -C apps/cli ./...
 
 ## tidy: tidy go.mod/go.sum
 .PHONY: tidy
 tidy:
-	go mod tidy -C cli
+	go mod tidy -C apps/cli
 
 # ---- server (Next.js) -----------------------------------------------------
 
 ## deps: install server npm dependencies
 .PHONY: deps
 deps:
-	cd server && npm install
+	cd apps/web && npm install
 
 ## dev: run the backend + website in dev mode (http://localhost:8787)
 .PHONY: dev
 dev:
-	cd server && npm run dev
+	cd apps/web && npm run dev
 
 ## server-build: production build of the server
 .PHONY: server-build
 server-build:
-	cd server && npm run build
+	cd apps/web && npm run build
 
 # ---- release --------------------------------------------------------------
 
