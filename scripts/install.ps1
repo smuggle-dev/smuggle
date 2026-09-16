@@ -1,18 +1,18 @@
-# devbox CLI installer for Windows (PowerShell).
-#   irm https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.ps1 | iex
+# smuggle CLI installer for Windows (PowerShell).
+#   irm https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.ps1 | iex
 #
 # Detects arch, downloads the matching release from GitHub, verifies the
-# checksum, installs devbox.exe to %LOCALAPPDATA%\devbox\bin, and adds it to your
+# checksum, installs smuggle.exe to %LOCALAPPDATA%\smuggle\bin, and adds it to your
 # user PATH. Override with:
-#   $env:DEVBOX_VERSION      pin a version (default: latest)
-#   $env:DEVBOX_INSTALL_DIR  install location
+#   $env:SMUGGLE_VERSION      pin a version (default: latest)
+#   $env:SMUGGLE_INSTALL_DIR  install location
 
 #Requires -Version 5
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Repo = "devbox-dev/devbox"
-$Bin  = "devbox"
+$Repo = "smuggle-dev/smuggle"
+$Bin  = "smuggle"
 
 # --- detect arch ---
 switch ($env:PROCESSOR_ARCHITECTURE) {
@@ -22,23 +22,23 @@ switch ($env:PROCESSOR_ARCHITECTURE) {
 }
 
 # --- resolve version ---
-$version = $env:DEVBOX_VERSION
+$version = $env:SMUGGLE_VERSION
 if (-not $version) {
-  $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "devbox-installer" }
+  $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "smuggle-installer" }
   $version = $rel.tag_name
-  if (-not $version) { throw "Could not determine latest version; set `$env:DEVBOX_VERSION" }
+  if (-not $version) { throw "Could not determine latest version; set `$env:SMUGGLE_VERSION" }
 }
 $num = $version.TrimStart("v")
 
 # --- install dir ---
-$dir = $env:DEVBOX_INSTALL_DIR
-if (-not $dir) { $dir = Join-Path $env:LOCALAPPDATA "devbox\bin" }
+$dir = $env:SMUGGLE_INSTALL_DIR
+if (-not $dir) { $dir = Join-Path $env:LOCALAPPDATA "smuggle\bin" }
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
 # --- download + verify + install ---
 $archive = "${Bin}_${num}_windows_${arch}.zip"
 $base    = "https://github.com/$Repo/releases/download/$version"
-$tmp     = Join-Path ([System.IO.Path]::GetTempPath()) ("devbox-" + [guid]::NewGuid())
+$tmp     = Join-Path ([System.IO.Path]::GetTempPath()) ("smuggle-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
   Write-Host "Downloading $Bin $version (windows/$arch)..."

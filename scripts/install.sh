@@ -1,15 +1,15 @@
 #!/bin/sh
-# devbox CLI installer.
-#   curl -fsSL https://raw.githubusercontent.com/devbox-dev/devbox/main/scripts/install.sh | sh
+# smuggle CLI installer.
+#   curl -fsSL https://raw.githubusercontent.com/smuggle-dev/smuggle/main/scripts/install.sh | sh
 #
 # Detects OS/arch, downloads the matching release archive from GitHub, verifies
-# the checksum, and installs `devbox` to a bin dir on your PATH. Override with:
-#   DEVBOX_VERSION=v0.2.0   pin a version (default: latest)
-#   DEVBOX_INSTALL_DIR=...  install location (default: /usr/local/bin, else ~/.local/bin)
+# the checksum, and installs `smuggle` to a bin dir on your PATH. Override with:
+#   SMUGGLE_VERSION=v0.2.0   pin a version (default: latest)
+#   SMUGGLE_INSTALL_DIR=...  install location (default: /usr/local/bin, else ~/.local/bin)
 set -eu
 
-REPO="devbox-dev/devbox"
-BIN="devbox"
+REPO="smuggle-dev/smuggle"
+BIN="smuggle"
 
 err() { echo "install: $*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -30,16 +30,16 @@ case "$arch" in
 esac
 
 # --- resolve version -------------------------------------------------------
-version="${DEVBOX_VERSION:-}"
+version="${SMUGGLE_VERSION:-}"
 if [ -z "$version" ]; then
   version="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
     | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
-  [ -n "$version" ] || err "could not determine latest version; set DEVBOX_VERSION"
+  [ -n "$version" ] || err "could not determine latest version; set SMUGGLE_VERSION"
 fi
 num="${version#v}" # strip leading v for archive names
 
 # --- choose install dir ----------------------------------------------------
-dir="${DEVBOX_INSTALL_DIR:-}"
+dir="${SMUGGLE_INSTALL_DIR:-}"
 if [ -z "$dir" ]; then
   if [ -w /usr/local/bin ] 2>/dev/null; then dir="/usr/local/bin"; else dir="$HOME/.local/bin"; fi
 fi

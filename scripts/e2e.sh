@@ -5,11 +5,11 @@
 # the zero-knowledge guarantee.
 set -euo pipefail
 
-DEVBOX="${DEVBOX:-/tmp/devbox}"
+SMUGGLE="${SMUGGLE:-/tmp/smuggle}"
 REMOTE="${REMOTE:-http://localhost:8787}"
-SERVER_DATA="${SERVER_DATA:-/Users/jamiedavies/Documents/Github/devbox/server/.data}"
-ROOT="$(mktemp -d /tmp/devbox-e2e.XXXXXX)"
-export DEVBOX_REMOTE="$REMOTE"
+SERVER_DATA="${SERVER_DATA:-/Users/jamiedavies/Documents/Github/devbox/apps/web/.data}"
+ROOT="$(mktemp -d /tmp/smuggle-e2e.XXXXXX)"
+export SMUGGLE_REMOTE="$REMOTE"
 
 A="$ROOT/A"; B="$ROOT/B"; D="$ROOT/D"
 EMAIL="e2e-$$@test.local"; PASSWORD="password12345"
@@ -19,13 +19,13 @@ pass=0; fail=0
 ok()  { echo "  PASS: $1"; pass=$((pass+1)); }
 bad() { echo "  FAIL: $1"; fail=$((fail+1)); }
 # Each "machine" has its own keychain; RK is read at call time (set after step 1).
-asA() { DEVBOX_KEYSTORE_DIR="$ROOT/ks-A" DEVBOX_EMAIL="$EMAIL" DEVBOX_PASSWORD="$PASSWORD" "$DEVBOX" "$@"; }
-asB() { DEVBOX_KEYSTORE_DIR="$ROOT/ks-B" DEVBOX_EMAIL="$EMAIL" DEVBOX_PASSWORD="$PASSWORD" DEVBOX_RECOVERY_KEY="$RK" "$DEVBOX" "$@"; }
+asA() { SMUGGLE_KEYSTORE_DIR="$ROOT/ks-A" SMUGGLE_EMAIL="$EMAIL" SMUGGLE_PASSWORD="$PASSWORD" "$SMUGGLE" "$@"; }
+asB() { SMUGGLE_KEYSTORE_DIR="$ROOT/ks-B" SMUGGLE_EMAIL="$EMAIL" SMUGGLE_PASSWORD="$PASSWORD" SMUGGLE_RECOVERY_KEY="$RK" "$SMUGGLE" "$@"; }
 
 echo "== 1. machine A: register (email+password) + init with a secret .env =="
 OUT="$(asA login --register)"
 echo "$OUT" | sed 's/^/    /'
-RK="$(echo "$OUT" | grep 'DVBX-' | awk '{print $2}')"
+RK="$(echo "$OUT" | grep 'SMGG-' | awk '{print $2}')"
 [ -n "$RK" ] && ok "recovery key generated" || bad "no recovery key"
 mkdir -p "$A/src"; printf '%s' "$SECRET" > "$A/.env"; printf 'package main\n' > "$A/src/main.go"
 mkdir -p "$A/node_modules/x"; printf 'junk' > "$A/node_modules/x/i.js"
@@ -41,7 +41,7 @@ asB clone "$WSID" "$B" | sed 's/^/    /'
 [ ! -e "$B/node_modules" ] && ok "node_modules ignored" || bad "node_modules leaked"
 
 echo "== 3. another account is denied =="
-asC() { DEVBOX_KEYSTORE_DIR="$ROOT/ks-C" DEVBOX_EMAIL="intruder-$$@test.local" DEVBOX_PASSWORD="password12345" "$DEVBOX" "$@"; }
+asC() { SMUGGLE_KEYSTORE_DIR="$ROOT/ks-C" SMUGGLE_EMAIL="intruder-$$@test.local" SMUGGLE_PASSWORD="password12345" "$SMUGGLE" "$@"; }
 asC login --register >/dev/null 2>&1
 if asC clone "$WSID" "$ROOT/C" >/dev/null 2>&1; then bad "another account cloned the workspace"; else ok "another account denied"; fi
 
@@ -61,12 +61,12 @@ C="$(find "$B" -name 'notes (conflicted copy*' | head -1)"
 [ -n "$C" ] && [ "$(cat "$C")" = "B loses" ] && ok "local edit kept as conflict copy" || bad "no conflict copy"
 
 echo "== 6. forgot password -> recover with recovery key on a fresh machine =="
-asD() { DEVBOX_KEYSTORE_DIR="$ROOT/ks-D" DEVBOX_EMAIL="$EMAIL" DEVBOX_RECOVERY_KEY="$RK" DEVBOX_NEW_PASSWORD="newpass98765" "$DEVBOX" "$@"; }
+asD() { SMUGGLE_KEYSTORE_DIR="$ROOT/ks-D" SMUGGLE_EMAIL="$EMAIL" SMUGGLE_RECOVERY_KEY="$RK" SMUGGLE_NEW_PASSWORD="newpass98765" "$SMUGGLE" "$@"; }
 asD recover | sed 's/^/    /'
 asD clone "$WSID" "$D" | sed 's/^/    /'
 [ "$(cat "$D/.env" 2>/dev/null)" = "$SECRET" ] && ok "recovered access and synced files" || bad "recovery did not restore access"
-asE_new() { DEVBOX_KEYSTORE_DIR="$ROOT/ks-E" DEVBOX_EMAIL="$EMAIL" DEVBOX_PASSWORD="newpass98765" "$DEVBOX" "$@"; }
-asE_old() { DEVBOX_KEYSTORE_DIR="$ROOT/ks-E2" DEVBOX_EMAIL="$EMAIL" DEVBOX_PASSWORD="$PASSWORD" "$DEVBOX" "$@"; }
+asE_new() { SMUGGLE_KEYSTORE_DIR="$ROOT/ks-E" SMUGGLE_EMAIL="$EMAIL" SMUGGLE_PASSWORD="newpass98765" "$SMUGGLE" "$@"; }
+asE_old() { SMUGGLE_KEYSTORE_DIR="$ROOT/ks-E2" SMUGGLE_EMAIL="$EMAIL" SMUGGLE_PASSWORD="$PASSWORD" "$SMUGGLE" "$@"; }
 asE_new login >/dev/null 2>&1 && ok "new password works" || bad "new password rejected"
 if asE_old login >/dev/null 2>&1; then bad "old password still works after reset"; else ok "old password rejected after reset"; fi
 
