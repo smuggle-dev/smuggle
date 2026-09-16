@@ -103,6 +103,28 @@ dev:
 server-build:
 	cd apps/web && npm run build
 
+# ---- gui (Electron desktop app) --------------------------------------------
+
+## gui-deps: install desktop app npm dependencies
+.PHONY: gui-deps
+gui-deps:
+	cd apps/gui && npm install
+
+## gui-dev: run the desktop app in dev mode (HMR via electron-vite)
+.PHONY: gui-dev
+gui-dev:
+	cd apps/gui && npm run dev
+
+## gui-build: production build of the desktop app (main/preload/renderer)
+.PHONY: gui-build
+gui-build:
+	cd apps/gui && npm run build
+
+## gui-typecheck: type-check the desktop app
+.PHONY: gui-typecheck
+gui-typecheck:
+	cd apps/gui && npm run typecheck
+
 # ---- release --------------------------------------------------------------
 
 ## snapshot: local goreleaser build (no publish) into ./dist
