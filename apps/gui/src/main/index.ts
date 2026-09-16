@@ -1,6 +1,7 @@
 import { join } from "node:path";
-import { app, BrowserWindow, dialog, ipcMain, Menu, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { ensureDaemonRunning } from "./daemon";
+import { createStatusTray } from "./trayStatus";
 import type { RpcClient } from "./rpcClient";
 import type { RpcMethodName, RpcMethods } from "../shared/rpc";
 
@@ -119,38 +120,14 @@ function showWindow(): void {
   mainWindow.focus();
 }
 
-function createTray(): void {
-  // Electron treats a filename containing "Template" as a macOS template
-  // image automatically (recolored for light/dark menu bars, no manual
-  // nativeImage.setTemplateImage call needed). resources/ isn't bundled
-  // through electron-vite's asset pipeline — it's referenced by absolute
-  // path directly from the app's resources directory instead.
-  const iconPath = app.isPackaged
-    ? join(process.resourcesPath, "iconTemplate.png")
-    : join(__dirname, "../../resources/iconTemplate.png");
-  const tray = new Tray(iconPath);
-  tray.setToolTip("smuggle");
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Open smuggle", click: showWindow },
-      { type: "separator" },
-      {
-        label: "Quit smuggle",
-        click: () => {
-          isQuitting = true;
-          app.quit();
-        },
-      },
-    ]),
-  );
-  tray.on("click", showWindow);
-}
-
 app.whenReady().then(() => {
   // Tray-only, like the smuggle-tray app it replaces — no permanent Dock
   // icon for a background sync utility that's mostly not being looked at.
   if (process.platform === "darwin") app.dock?.hide();
-  createTray();
+  createStatusTray(getDaemonClient, showWindow, () => {
+    isQuitting = true;
+    app.quit();
+  });
   mainWindow = createWindow();
   app.on("activate", () => showWindow());
 });
