@@ -1,6 +1,8 @@
 package index
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -95,5 +97,86 @@ func TestStateAndBaseRoundtrip(t *testing.T) {
 	got2, _ := s.LoadBase()
 	if got2.Version != 5 || got2.Entries["a"].BlobID != "1" {
 		t.Fatalf("base mismatch: %+v", got2)
+	}
+}
+
+func TestBaseIsActuallyCompressedOnDisk(t *testing.T) {
+	root := t.TempDir()
+	s, err := Open(root)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	base := core.NewManifest()
+	// A repetitive manifest — the realistic case (many similar paths/fields)
+	// where gzip should do real work, not a handful of bytes where overhead
+	// could dominate.
+	for i := 0; i < 500; i++ {
+		p := filepath.Join("src", "pkg", fmt.Sprintf("file%03d.go", i))
+		base.Entries[p] = core.Entry{Path: p, BlobID: "deadbeefdeadbeefdeadbeefdeadbeef", Size: 1234}
+	}
+	if err := s.SaveBase(base); err != nil {
+		t.Fatal(err)
+	}
+
+	gz, err := os.ReadFile(s.basePath())
+	if err != nil {
+		t.Fatalf("reading base.json.gz: %v", err)
+	}
+	if len(gz) < 2 || gz[0] != 0x1f || gz[1] != 0x8b {
+		t.Fatal("base.json.gz does not have a gzip header — it isn't actually compressed")
+	}
+	uncompressed, _ := json.Marshal(base)
+	if len(gz) >= len(uncompressed) {
+		t.Fatalf("expected real compression: gz=%d bytes, uncompressed=%d bytes", len(gz), len(uncompressed))
+	}
+
+	// And it still round-trips correctly.
+	got, err := s.LoadBase()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Entries) != 500 {
+		t.Fatalf("expected 500 entries after round-trip, got %d", len(got.Entries))
+	}
+}
+
+func TestLoadBaseMigratesLegacyUncompressedFile(t *testing.T) {
+	root := t.TempDir()
+	s, err := Open(root)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+
+	// Simulate a workspace last synced by a pre-compression smuggle: a plain
+	// base.json with no base.json.gz next to it.
+	legacy := core.NewManifest()
+	legacy.Version = 3
+	legacy.Entries["old.txt"] = core.Entry{Path: "old.txt", BlobID: "abc"}
+	data, err := json.MarshalIndent(legacy, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.legacyBasePath(), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.LoadBase()
+	if err != nil {
+		t.Fatalf("LoadBase should transparently read the legacy file: %v", err)
+	}
+	if got.Version != 3 || got.Entries["old.txt"].BlobID != "abc" {
+		t.Fatalf("legacy manifest not read correctly: %+v", got)
+	}
+
+	// The next save should migrate: write the new compressed file and clean
+	// up the old one, rather than leaving both sitting in .smuggledata.
+	if err := s.SaveBase(got); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.basePath()); err != nil {
+		t.Fatalf("expected base.json.gz to exist after migration: %v", err)
+	}
+	if _, err := os.Stat(s.legacyBasePath()); !os.IsNotExist(err) {
+		t.Fatalf("expected the legacy base.json to be removed after migration, stat err = %v", err)
 	}
 }

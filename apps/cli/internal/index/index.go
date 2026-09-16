@@ -3,18 +3,24 @@
 //   - state.json — machine state: the public KDF salt, this device's id, and
 //     the auth token. (The encryption key is never persisted; it is derived
 //     from the passphrase at runtime.)
-//   - base.json  — the last-synced manifest, used as the common ancestor for
-//     three-way conflict detection.
+//   - base.json.gz — the last-synced manifest, used as the common ancestor
+//     for three-way conflict detection, gzip-compressed. It's the one file
+//     here whose size scales with the workspace (one entry per file), and
+//     manifest JSON — mostly repeated field names and path prefixes —
+//     compresses very well.
 //
 // For the MVP the base manifest is a JSON snapshot; it can be swapped for a
 // SQLite-backed store later without changing this package's API.
 package index
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -49,8 +55,9 @@ func Open(workspaceRoot string) (*Store, error) {
 // Root returns the workspace root directory.
 func (s *Store) Root() string { return s.root }
 
-func (s *Store) statePath() string { return filepath.Join(s.dir, "state.json") }
-func (s *Store) basePath() string  { return filepath.Join(s.dir, "base.json") }
+func (s *Store) statePath() string      { return filepath.Join(s.dir, "state.json") }
+func (s *Store) basePath() string       { return filepath.Join(s.dir, "base.json.gz") }
+func (s *Store) legacyBasePath() string { return filepath.Join(s.dir, "base.json") }
 
 // NewDeviceID returns a fresh random device identifier.
 func NewDeviceID() string {
@@ -73,16 +80,31 @@ func (s *Store) LoadState() (*State, error) {
 	return &st, nil
 }
 
-// SaveBase persists the last-synced manifest.
+// SaveBase persists the last-synced manifest, gzip-compressed. Also removes
+// a legacy uncompressed base.json left behind by a pre-compression version
+// of smuggle, once the new file is safely written — LoadBase already reads
+// whichever one exists, so this just finishes the migration instead of
+// leaving stale duplicate data sitting in .smuggledata indefinitely.
 func (s *Store) SaveBase(m *core.Manifest) error {
-	return writeJSON(s.basePath(), m, 0o600)
+	if err := writeJSONGzip(s.basePath(), m, 0o600); err != nil {
+		return err
+	}
+	if _, err := os.Stat(s.legacyBasePath()); err == nil {
+		_ = os.Remove(s.legacyBasePath())
+	}
+	return nil
 }
 
 // LoadBase reads the last-synced manifest, returning an empty manifest if none
-// exists yet (first sync).
+// exists yet (first sync). Reads the legacy uncompressed base.json if that's
+// all that's there yet (a workspace last synced before compression) — the
+// next SaveBase call migrates it.
 func (s *Store) LoadBase() (*core.Manifest, error) {
 	var m core.Manifest
-	err := readJSON(s.basePath(), &m)
+	err := readJSONGzip(s.basePath(), &m)
+	if os.IsNotExist(err) {
+		err = readJSON(s.legacyBasePath(), &m)
+	}
 	if os.IsNotExist(err) {
 		return core.NewManifest(), nil
 	}
@@ -109,6 +131,48 @@ func writeJSON(path string, v any, perm os.FileMode) error {
 
 func readJSON(path string, v any) error {
 	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, v)
+}
+
+// writeJSONGzip writes compact (not indented — there's no reason to keep it
+// human-readable once it's gzipped) JSON through a gzip writer. Compact JSON
+// makes little difference to the compressed size on its own (gzip already
+// squashes repeated whitespace), but there's no reason to pay for it either.
+func writeJSONGzip(path string, v any, perm os.FileMode) error {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	var buf bytes.Buffer
+	gw := gzip.NewWriter(&buf)
+	if _, err := gw.Write(data); err != nil {
+		return err
+	}
+	if err := gw.Close(); err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, buf.Bytes(), perm); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path) // atomic replace
+}
+
+func readJSONGzip(path string, v any) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	gr, err := gzip.NewReader(f)
+	if err != nil {
+		return err
+	}
+	defer gr.Close()
+	data, err := io.ReadAll(gr)
 	if err != nil {
 		return err
 	}
