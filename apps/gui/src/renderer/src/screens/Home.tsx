@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { AuthStatusResult, WorkspaceInfo } from "../../../shared/rpc";
 import { useAsyncAction } from "../useAsyncAction";
 import ErrorBanner from "../components/ErrorBanner";
+import icon from "../assets/icon.svg";
 
 interface Props {
   onLoggedOut: () => void;
@@ -39,7 +40,10 @@ export default function Home({ onLoggedOut }: Props) {
         {listError && <ErrorBanner message={listError} />}
         {!listError && workspaces === null && <p className="muted">Loading&hellip;</p>}
         {workspaces?.length === 0 && (
-          <small>None yet — workspace creation is coming in the next part of the app.</small>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.6rem", padding: "0.75rem 0 0.25rem", textAlign: "center" }}>
+            <img src={icon} alt="" style={{ width: 40, height: 40, opacity: 0.7 }} />
+            <small>Nothing here yet — workspace creation is coming in the next part of the app.</small>
+          </div>
         )}
         {workspaces && workspaces.length > 0 && (
           <ul>

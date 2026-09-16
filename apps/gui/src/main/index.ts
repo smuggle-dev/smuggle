@@ -44,12 +44,24 @@ ipcMain.handle(
   },
 );
 
+// The onboarding flow (and most of what's built so far) is a single
+// centered column, not a dense desktop layout — a narrow, phone-proportioned
+// window suits it better than a wide one with empty space on either side.
+// Width is capped so resizing can't turn it back into a wide window; height
+// is free to grow. Revisit once Phase C adds denser table/list UI.
+const WINDOW_WIDTH = 420;
+const WINDOW_HEIGHT = 800;
+const WINDOW_MIN_WIDTH = 380;
+const WINDOW_MAX_WIDTH = 460;
+const WINDOW_MIN_HEIGHT = 640;
+
 function createWindow(): void {
   const win = new BrowserWindow({
-    width: 1000,
-    height: 700,
-    minWidth: 720,
-    minHeight: 480,
+    width: WINDOW_WIDTH,
+    height: WINDOW_HEIGHT,
+    minWidth: WINDOW_MIN_WIDTH,
+    maxWidth: WINDOW_MAX_WIDTH,
+    minHeight: WINDOW_MIN_HEIGHT,
     titleBarStyle: "hiddenInset",
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),

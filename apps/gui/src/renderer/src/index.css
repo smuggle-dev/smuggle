@@ -1,31 +1,49 @@
+/* Design tokens — mirrors branding/tokens.json. Dark is the primary target
+   (this audience runs dark terminals); :root holds the dark values and
+   prefers-color-scheme: light overrides them, not the other way around. */
 :root {
-  color-scheme: light dark;
-  --fg: #1a1a1a;
-  --bg: #ffffff;
-  --muted: #6b7280;
-  --border: #e5e7eb;
-  --surface: #f9fafb;
-  --accent: #16a34a;
-  --accent-fg: #ffffff;
-  --error-bg: #fef2f2;
-  --error-fg: #991b1b;
-  --error-border: #fecaca;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: dark light;
+  --bg: #15140f;
+  --surface: #1d1b15;
+  --surface-white: #262319;
+  --border: #38352a;
+  --fg: #f3efe4;
+  --muted: #a79e8c;
+  --moss: #4ea37b;
+  --on-moss: #0b1f14;
+  --gold: #e8a83d;
+  --on-gold: #15140f;
+  --error-bg: #3a1e17;
+  --error-fg: #e0674a;
+  --error-border: #5c2c1f;
+
+  --font-display: "Space Grotesk", -apple-system, sans-serif;
+  --font-body: "IBM Plex Sans", -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+
+  font-family: var(--font-body);
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --fg: #f5f5f5;
-    --bg: #1c1c1e;
-    --muted: #9ca3af;
-    --border: #333336;
-    --surface: #252527;
-    --accent: #34c759;
-    --accent-fg: #08210f;
-    --error-bg: #3b1414;
-    --error-fg: #fca5a5;
-    --error-border: #5c1f1f;
+    --bg: #faf8f3;
+    --surface: #f3f0e8;
+    --surface-white: #ffffff;
+    --border: #e4dfd3;
+    --fg: #201d19;
+    --muted: #6b6558;
+    --moss: #2f6e4e;
+    --on-moss: #ffffff;
+    --gold: #d98e2b;
+    --on-gold: #15140f;
+    --error-bg: #fbeae3;
+    --error-fg: #b3432b;
+    --error-border: #f0cdbd;
   }
 }
 
@@ -48,7 +66,7 @@ button {
 }
 
 .shell {
-  padding: 3rem 2rem 2rem;
+  padding: 2.75rem 1.75rem 1.75rem;
   max-width: 420px;
   margin: 0 auto;
   display: flex;
@@ -61,14 +79,49 @@ button {
   -webkit-app-region: no-drag;
 }
 
-h1 {
-  font-size: 1.4rem;
-  font-weight: 650;
+/* logo lockup — the header on every screen */
+.logo-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.logo-lockup .mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logo-lockup .mark img {
+  width: 21px;
+  height: 21px;
+}
+
+.logo-lockup .wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
   margin: 0;
 }
 
+h1 {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
 h2 {
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 600;
   margin: 0 0 0.25rem;
 }
@@ -90,7 +143,7 @@ small {
 
 .card {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 1.1rem 1.25rem;
   background: var(--surface);
 }
@@ -139,15 +192,21 @@ input[type="password"] {
   font: inherit;
   font-size: 0.95rem;
   padding: 0.55rem 0.7rem;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--fg);
 }
 
 input:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--moss);
   outline-offset: -1px;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--moss);
+  width: 15px;
+  height: 15px;
 }
 
 .field-error {
@@ -159,22 +218,23 @@ input:focus {
 
 .btn {
   font: inherit;
+  font-family: var(--font-body);
   font-size: 0.92rem;
-  font-weight: 550;
-  padding: 0.6rem 1rem;
-  border-radius: 7px;
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+  border-radius: var(--r-md);
   border: 1px solid transparent;
   cursor: pointer;
   text-align: center;
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--moss);
+  color: var(--on-moss);
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -182,14 +242,17 @@ input:focus {
   background: transparent;
   border-color: var(--border);
   color: var(--fg);
+  font-weight: 550;
 }
 
 .btn-link {
   background: none;
   border: none;
-  color: var(--accent);
+  color: var(--moss);
   cursor: pointer;
   font: inherit;
+  font-family: var(--font-body);
+  font-weight: 550;
   font-size: 0.88rem;
   padding: 0;
   text-align: left;
@@ -202,17 +265,18 @@ input:focus {
   margin-top: 0.25rem;
 }
 
-/* recovery key reveal */
+/* recovery key reveal — the one place gold is structural, not accent */
 
 .recovery-key {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
   letter-spacing: 0.02em;
   word-break: break-all;
   background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  border-radius: var(--r-md);
+  padding: 0.8rem 0.95rem;
   user-select: all;
 }
 
@@ -235,7 +299,7 @@ input:focus {
   width: 16px;
   height: 16px;
   border: 2px solid var(--border);
-  border-top-color: var(--accent);
+  border-top-color: var(--moss);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
   display: inline-block;
@@ -248,7 +312,8 @@ input:focus {
 }
 
 .fingerprint {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
+  font-weight: 500;
   font-size: 1.15rem;
   letter-spacing: 0.04em;
   text-align: center;

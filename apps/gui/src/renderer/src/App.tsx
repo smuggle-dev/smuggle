@@ -8,6 +8,7 @@ import Unlock from "./screens/Unlock";
 import DeviceLinkWaiting from "./screens/DeviceLinkWaiting";
 import Home from "./screens/Home";
 import ErrorBanner from "./components/ErrorBanner";
+import LogoLockup from "./components/LogoLockup";
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: "loading" });
@@ -33,7 +34,7 @@ export default function App() {
 
   return (
     <main className="shell">
-      <h1>Smuggle</h1>
+      <LogoLockup />
       {screen.name === "loading" && <p className="muted">Connecting to the sync daemon&hellip;</p>}
 
       {screen.name === "connectError" && (
