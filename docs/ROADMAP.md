@@ -74,7 +74,7 @@ is shown).
   CDP against a local filesystem-backed apps/web instance (not
   smuggle.dev) — real register → recovery key → logout → login → unlock →
   device-link start, all against the real daemon and a real local server.
-- 🚧 **Phase C — core app screens.** Workspace list shows real per-workspace
+- ✅ **Phase C — core app screens.** Workspace list shows real per-workspace
   status (colored dot, last synced time, last sync result) with a "Sync now"
   action and member list/invite/revoke, tapping through from Home into a
   `WorkspaceDetail` screen — found and fixed a real bug along the way
@@ -85,8 +85,14 @@ is shown).
   shows storage usage and starts a Creem checkout for Plus/Pro (HTTPS
   straight to apps/web, not the daemon, per the decision above) — there's no
   manage/cancel-subscription endpoint anywhere yet, web dashboard included,
-  so that stays out of scope until the web side has one. Remaining: sync
-  history beyond the single latest result.
+  so that stays out of scope until the web side has one. `WorkspaceDetail`
+  also shows a capped, in-memory "recent activity" history (last 20 sync
+  outcomes per workspace, including failures) via a new `workspace.history`
+  method — found another real bug fixing `defaultRemote()` along the way
+  (it pointed at the apex domain, which 308-redirects to `www`, and a
+  cross-host redirect strips the `Authorization` header both Go's
+  `net/http` and Node's `fetch` attach — the billing screen's account fetch
+  was silently unauthenticated until this was corrected).
 - **Phase D — packaging & release.** electron-builder, codesigning +
   notarization for the `.app` and the bundled Go binary, `electron-updater`,
   the Homebrew cask update.
