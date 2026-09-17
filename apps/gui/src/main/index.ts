@@ -4,6 +4,7 @@ import { ensureDaemonRunning } from "./daemon";
 import { createStatusTray, DOCS_URL } from "./trayStatus";
 import type { RpcClient } from "./rpcClient";
 import type { RpcMethodName, RpcMethods } from "../shared/rpc";
+import type { AccountSummary, PlanSlug } from "../shared/billing";
 
 let daemonClient: RpcClient | null = null;
 let daemonConnecting: Promise<RpcClient> | null = null;
@@ -56,6 +57,35 @@ ipcMain.handle("dialog:pickDirectory", async () => {
 // A specific, named action rather than a generic openExternal(url) — the
 // renderer gets to open exactly this one URL, not anywhere it wants.
 ipcMain.handle("shell:openDocs", () => shell.openExternal(DOCS_URL));
+
+// Billing talks straight to apps/web's HTTPS API (not the Go daemon — see
+// docs/ROADMAP.md) using the bearer token auth.token hands back. Two named
+// handlers rather than a generic "fetch this URL" bridge: the renderer can
+// ask for its own account summary or start a checkout, nothing else.
+async function billingFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const client = await getDaemonClient();
+  const { remote, token } = await client.call("auth.token", {});
+  const res = await fetch(new URL(path, remote), {
+    ...init,
+    headers: { ...init?.headers, authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error || `request failed (${res.status})`);
+  return data as T;
+}
+
+ipcMain.handle("billing:getAccount", () => billingFetch<AccountSummary>("/api/me"));
+
+ipcMain.handle("billing:checkout", async (_event, plan: PlanSlug) => {
+  const { url } = await billingFetch<{ url: string }>("/api/billing/checkout", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ plan }),
+  });
+  // Creem's checkout is a hosted page, not something to embed in the app
+  // window — same reasoning as the docs link opening externally.
+  await shell.openExternal(url);
+});
 
 // The onboarding flow (and most of what's built so far) is a single
 // centered column, not a dense desktop layout — a narrow, phone-proportioned

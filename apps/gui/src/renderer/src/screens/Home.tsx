@@ -10,13 +10,14 @@ interface Props {
   onLoggedOut: () => void;
   onOpenWorkspace: (dir: string) => void;
   onOpenSettings: () => void;
+  onOpenBilling: () => void;
 }
 
 // Polls at the same cadence as the tray icon (src/main/trayStatus.ts) so the
 // two stay roughly in sync without either one driving the other.
 const POLL_INTERVAL_MS = 4000;
 
-export default function Home({ onLoggedOut, onOpenWorkspace, onOpenSettings }: Props) {
+export default function Home({ onLoggedOut, onOpenWorkspace, onOpenSettings, onOpenBilling }: Props) {
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -117,6 +118,9 @@ export default function Home({ onLoggedOut, onOpenWorkspace, onOpenSettings }: P
       </button>
 
       <div style={{ display: "flex", justifyContent: "center", gap: "1.25rem" }}>
+        <button className="btn-link" onClick={onOpenBilling}>
+          Billing
+        </button>
         <button className="btn-link" onClick={onOpenSettings}>
           Settings
         </button>

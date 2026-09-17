@@ -8,6 +8,7 @@ import DeviceLinkWaiting from "./screens/DeviceLinkWaiting";
 import Home from "./screens/Home";
 import WorkspaceDetail from "./screens/WorkspaceDetail";
 import Settings from "./screens/Settings";
+import Billing from "./screens/Billing";
 import ErrorBanner from "./components/ErrorBanner";
 import LogoLockup from "./components/LogoLockup";
 
@@ -75,6 +76,7 @@ export default function App() {
           onLoggedOut={() => setScreen({ name: "login" })}
           onOpenWorkspace={(dir) => setScreen({ name: "workspaceDetail", dir })}
           onOpenSettings={() => setScreen({ name: "settings" })}
+          onOpenBilling={() => setScreen({ name: "billing" })}
         />
       )}
 
@@ -83,6 +85,8 @@ export default function App() {
       )}
 
       {screen.name === "settings" && <Settings onBack={() => setScreen({ name: "home" })} />}
+
+      {screen.name === "billing" && <Billing onBack={() => setScreen({ name: "home" })} />}
     </main>
   );
 }
