@@ -93,21 +93,24 @@ is shown).
   cross-host redirect strips the `Authorization` header both Go's
   `net/http` and Node's `fetch` attach — the billing screen's account fetch
   was silently unauthenticated until this was corrected).
-- 🚧 **Phase D — packaging & release.** `apps/gui/electron-builder.yml`
+- ✅ **Phase D — packaging & release.** `apps/gui/electron-builder.yml`
   packages `Smuggle.app` (dmg + zip) with the Go binary and tray icons
   bundled as `extraResources` at the paths `daemon.ts`/`trayStatus.ts`
   already expect when packaged — verified end-to-end (built, launched
   standalone, connected to the daemon, quit cleanly). `electron-updater`
   wired in, checking `smuggle-dev/smuggle`'s GitHub Releases on startup and
-  every 6h while packaged. Codesigning is real now: a Developer ID
-  Application cert is in the login keychain (Team ID `8YQN3292CF` — a
-  separate paid-membership team from the free personal team behind the
-  machine's Apple Development cert, `5HZY7M52BP`), and `make gui-package`
-  picks it automatically, verified via `codesign -dv` showing the full
-  chain to Apple Root CA. Notarization is still a no-op (opt-in via
-  `APPLE_ID`/`APPLE_APP_SPECIFIC_PASSWORD`/`APPLE_TEAM_ID=8YQN3292CF`, not
-  yet set). Remaining: set those three for real notarization, and the
-  Homebrew cask update.
+  every 6h while packaged. Codesigning and notarization are both real and
+  verified: a Developer ID Application cert is in the login keychain (Team
+  ID `8YQN3292CF` — a separate paid-membership team from the free personal
+  team behind the machine's Apple Development cert, `5HZY7M52BP`),
+  `make gui-package` picks it automatically (`codesign -dv` shows the full
+  chain to Apple Root CA), and with `APPLE_ID`/`APPLE_APP_SPECIFIC_PASSWORD`/
+  `APPLE_TEAM_ID=8YQN3292CF` set in the environment (never committed —
+  export them in your own shell, they're not stored anywhere in this repo)
+  electron-builder notarizes automatically: `spctl -a -vvv -t install`
+  reports `accepted, source=Notarized Developer ID` and `stapler validate`
+  passes. Remaining: the Homebrew cask itself (a separate tap repo, not
+  started).
 - **Phase E — CLI repositioning.** Keep the CLI fully functional (same
   internal packages the sidecar uses) but stop documenting it as the primary
   onboarding path; move CLI docs to a power-user/automation section.
