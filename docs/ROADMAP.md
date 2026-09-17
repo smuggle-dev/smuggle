@@ -99,15 +99,15 @@ is shown).
   already expect when packaged — verified end-to-end (built, launched
   standalone, connected to the daemon, quit cleanly). `electron-updater`
   wired in, checking `smuggle-dev/smuggle`'s GitHub Releases on startup and
-  every 6h while packaged. Codesigning/notarization are opt-in via
-  environment and not yet configured for real: this machine only has an
-  Apple Development cert (fine for local testing), not the Developer ID
-  Application cert distribution needs — Jamie is enrolled in the Apple
-  Developer Program but hasn't generated that certificate yet (Xcode →
-  Settings → Accounts → Manage Certificates → **+** → Developer ID
-  Application). Remaining: generate that cert, set
-  `APPLE_ID`/`APPLE_APP_SPECIFIC_PASSWORD`/`APPLE_TEAM_ID` (Team ID
-  `5HZY7M52BP`) for real notarization, and the Homebrew cask update.
+  every 6h while packaged. Codesigning is real now: a Developer ID
+  Application cert is in the login keychain (Team ID `8YQN3292CF` — a
+  separate paid-membership team from the free personal team behind the
+  machine's Apple Development cert, `5HZY7M52BP`), and `make gui-package`
+  picks it automatically, verified via `codesign -dv` showing the full
+  chain to Apple Root CA. Notarization is still a no-op (opt-in via
+  `APPLE_ID`/`APPLE_APP_SPECIFIC_PASSWORD`/`APPLE_TEAM_ID=8YQN3292CF`, not
+  yet set). Remaining: set those three for real notarization, and the
+  Homebrew cask update.
 - **Phase E — CLI repositioning.** Keep the CLI fully functional (same
   internal packages the sidecar uses) but stop documenting it as the primary
   onboarding path; move CLI docs to a power-user/automation section.
