@@ -8,7 +8,8 @@ export type Screen =
   | { name: "unlock" }
   | { name: "deviceLinkWaiting"; linkId: string; fingerprint: string }
   | { name: "home" }
-  | { name: "workspaceDetail"; dir: string };
+  | { name: "workspaceDetail"; dir: string }
+  | { name: "settings" };
 
 // screenAfterStatus decides where the user lands given the daemon's current
 // auth.status — the single source of truth this app routes on. Login, not a
