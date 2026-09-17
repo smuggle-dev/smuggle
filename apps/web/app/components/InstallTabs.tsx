@@ -58,16 +58,25 @@ export default function InstallTabs() {
 
   return (
     <section style={{ marginTop: "3rem" }}>
-      <h2 style={{ fontSize: "1.1rem" }}>Get the CLI</h2>
+      <h2 style={{ fontSize: "1.1rem" }}>Get Smuggle</h2>
       <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.75rem" }}>
         {tab("unix", "macOS / Linux")}
         {tab("windows", "Windows")}
       </div>
       <CodeBlock text={INSTALL[os]} />
       <p className="muted" style={{ margin: "1.25rem 0 0.5rem", fontSize: "0.9rem" }}>
-        Then, on any platform:
+        {os === "unix"
+          ? "On macOS, launch Smuggle from Spotlight — register, unlock, and manage workspaces from there."
+          : "Launch Smuggle from the Start menu — register, unlock, and manage workspaces from there."}
       </p>
-      <CodeBlock text={USAGE} />
+      <details style={{ marginTop: "1.25rem" }}>
+        <summary style={{ cursor: "pointer", fontSize: "0.9rem", color: "var(--muted)" }}>
+          Prefer the command line? (scripting, CI, headless machines)
+        </summary>
+        <div style={{ marginTop: "0.75rem" }}>
+          <CodeBlock text={USAGE} />
+        </div>
+      </details>
     </section>
   );
 }

@@ -21,6 +21,15 @@ Unlike [git](https://git-scm.com/), there are no repos and no commits. A folder 
 
 ---
 
+## 🖥 Desktop App
+
+Most people should start with **[Smuggle.app](https://smuggle.dev)** — register, unlock, and manage
+workspaces from a real UI instead of a terminal. `brew install smuggle-dev/tap/smuggle` (macOS) installs
+it along with the `smuggle` CLI, symlinked onto your `PATH`.
+
+The CLI below is the same engine the app runs on top of — useful directly for scripting, CI, or
+headless machines, but not where a first-time user should start.
+
 ## 🛠 Quick Start (CLI)
 
 ### 1. Set up an account

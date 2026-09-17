@@ -50,15 +50,24 @@ export default async function Dashboard() {
 
       <section style={{ marginTop: "2.5rem" }}>
         <h2 style={{ fontSize: "1.05rem" }}>Add this account on another machine</h2>
-        <pre className="codeblock">
-          <code>{`smuggle login                 # same account
+        <p className="muted" style={{ fontSize: "0.9rem" }}>
+          Install Smuggle there, launch it, and log in — it walks you through unlocking (recovery
+          key or linking from this device) and cloning a workspace.
+        </p>
+        <details style={{ marginTop: "0.75rem" }}>
+          <summary style={{ cursor: "pointer", fontSize: "0.85rem", color: "var(--muted)" }}>
+            Prefer the command line?
+          </summary>
+          <pre className="codeblock" style={{ marginTop: "0.75rem" }}>
+            <code>{`smuggle login                 # same account
 smuggle clone ${username}/<name> <dir>
 # paste your recovery key once, then it’s cached`}</code>
-        </pre>
-        <p className="muted" style={{ fontSize: "0.85rem" }}>
-          Your recovery key was shown once at <code>smuggle init</code>. It&apos;s the only thing that can
-          decrypt a workspace on a new device — keep it in your password manager.
-        </p>
+          </pre>
+          <p className="muted" style={{ fontSize: "0.85rem" }}>
+            Your recovery key was shown once at <code>smuggle init</code>. It&apos;s the only thing that
+            can decrypt a workspace on a new device — keep it in your password manager.
+          </p>
+        </details>
       </section>
     </main>
   );
