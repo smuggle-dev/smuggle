@@ -93,9 +93,21 @@ is shown).
   cross-host redirect strips the `Authorization` header both Go's
   `net/http` and Node's `fetch` attach — the billing screen's account fetch
   was silently unauthenticated until this was corrected).
-- **Phase D — packaging & release.** electron-builder, codesigning +
-  notarization for the `.app` and the bundled Go binary, `electron-updater`,
-  the Homebrew cask update.
+- 🚧 **Phase D — packaging & release.** `apps/gui/electron-builder.yml`
+  packages `Smuggle.app` (dmg + zip) with the Go binary and tray icons
+  bundled as `extraResources` at the paths `daemon.ts`/`trayStatus.ts`
+  already expect when packaged — verified end-to-end (built, launched
+  standalone, connected to the daemon, quit cleanly). `electron-updater`
+  wired in, checking `smuggle-dev/smuggle`'s GitHub Releases on startup and
+  every 6h while packaged. Codesigning/notarization are opt-in via
+  environment and not yet configured for real: this machine only has an
+  Apple Development cert (fine for local testing), not the Developer ID
+  Application cert distribution needs — Jamie is enrolled in the Apple
+  Developer Program but hasn't generated that certificate yet (Xcode →
+  Settings → Accounts → Manage Certificates → **+** → Developer ID
+  Application). Remaining: generate that cert, set
+  `APPLE_ID`/`APPLE_APP_SPECIFIC_PASSWORD`/`APPLE_TEAM_ID` (Team ID
+  `5HZY7M52BP`) for real notarization, and the Homebrew cask update.
 - **Phase E — CLI repositioning.** Keep the CLI fully functional (same
   internal packages the sidecar uses) but stop documenting it as the primary
   onboarding path; move CLI docs to a power-user/automation section.
