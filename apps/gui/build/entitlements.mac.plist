@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Standard Electron hardened-runtime entitlements: V8 needs JIT, and
+	     the app (and the sidecar daemon it spawns) makes outbound HTTPS
+	     requests to the sync server. Not sandboxed — see docs/ROADMAP.md's
+	     "Mac App Store: explicitly out of scope" for why. -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+</dict>
+</plist>

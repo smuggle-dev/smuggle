@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { autoUpdater } from "electron-updater";
 import { ensureDaemonRunning } from "./daemon";
 import { createStatusTray, DOCS_URL } from "./trayStatus";
 import type { RpcClient } from "./rpcClient";
@@ -154,6 +155,17 @@ function showWindow(): void {
   mainWindow.focus();
 }
 
+// checkForUpdatesAndNotify only over a packaged build — electron-updater
+// looks for app-update.yml next to the executable, which only exists in a
+// build electron-builder produced, not `electron-vite dev`. This is a
+// tray-resident app that can stay open for days, so a single startup check
+// isn't enough; re-check periodically too.
+const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+function checkForUpdates(): void {
+  autoUpdater.checkForUpdatesAndNotify().catch((err) => console.log("[updater]", err));
+}
+
 app.whenReady().then(() => {
   // Tray-only, like the smuggle-tray app it replaces — no permanent Dock
   // icon for a background sync utility that's mostly not being looked at.
@@ -164,6 +176,11 @@ app.whenReady().then(() => {
   });
   mainWindow = createWindow();
   app.on("activate", () => showWindow());
+
+  if (app.isPackaged) {
+    checkForUpdates();
+    setInterval(checkForUpdates, UPDATE_CHECK_INTERVAL_MS);
+  }
 });
 
 app.on("before-quit", () => {

@@ -1,0 +1,56 @@
+# Packaging config for the Smuggle.app macOS build (docs/ROADMAP.md's Phase D).
+#
+# Signing/notarization are opt-in via environment, not hardcoded here:
+# - Codesigning uses whatever "Developer ID Application" identity
+#   electron-builder auto-discovers in the login keychain (CSC_LINK/
+#   CSC_IDENTITY_AUTO_DISCOVERY env vars override this). With none present,
+#   the build comes out unsigned — fine for local testing, not for shipping.
+# - Notarization runs automatically once APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD
+#   + APPLE_TEAM_ID (or the APPLE_API_KEY_* triplet) are set in the
+#   environment; electron-builder no-ops it otherwise instead of failing.
+appId: dev.smuggle.app
+productName: Smuggle
+copyright: Copyright © 2026 smuggle.dev
+
+directories:
+  output: dist
+  buildResources: build
+
+# out/** is electron-vite's build output (main/preload/renderer); nothing
+# else in the package is needed at runtime.
+files:
+  - out/**/*
+  - package.json
+
+extraResources:
+  # The Go CLI/daemon binary, built separately (`make build-cli`) — this is
+  # what daemon.ts's smuggleBinPath() looks for at process.resourcesPath
+  # when app.isPackaged.
+  - from: ../../bin/smuggle
+    to: bin/smuggle
+  # Tray icon PNGs: trayStatus.ts's iconPath() looks for these directly at
+  # process.resourcesPath (no subfolder) when packaged.
+  - from: resources
+    to: .
+    filter:
+      - "trayIcon-*.png"
+
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.icns
+  target:
+    - target: dmg
+    # zip is what electron-updater's mac provider actually fetches —
+    # without it, auto-update silently has nothing to download.
+    - target: zip
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+
+# electron-updater checks this repo's GitHub Releases for latest-mac.yml +
+# the zip it points to. Matches the Homebrew tap name in docs/ROADMAP.md
+# (smuggle-dev/tap/smuggle) — same org, the app's own release repo.
+publish:
+  provider: github
+  owner: smuggle-dev
+  repo: smuggle

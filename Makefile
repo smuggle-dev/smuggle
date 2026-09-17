@@ -125,6 +125,14 @@ gui-build:
 gui-typecheck:
 	cd apps/gui && npm run typecheck
 
+## gui-package: build the CLI + package Smuggle.app (dmg + zip) into apps/gui/dist
+## Unsigned unless a "Developer ID Application" identity is in the login
+## keychain; unnotarized unless APPLE_ID/APPLE_APP_SPECIFIC_PASSWORD/
+## APPLE_TEAM_ID are set — see apps/gui/electron-builder.yml.
+.PHONY: gui-package
+gui-package: build-cli
+	cd apps/gui && npm run package
+
 # ---- release --------------------------------------------------------------
 
 ## snapshot: local goreleaser build (no publish) into ./dist
