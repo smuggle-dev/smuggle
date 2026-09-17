@@ -74,15 +74,19 @@ is shown).
   CDP against a local filesystem-backed apps/web instance (not
   smuggle.dev) — real register → recovery key → logout → login → unlock →
   device-link start, all against the real daemon and a real local server.
-- 🚧 **Phase C — core app screens.** Workspace list now shows real per-workspace
+- 🚧 **Phase C — core app screens.** Workspace list shows real per-workspace
   status (colored dot, last synced time, last sync result) with a "Sync now"
-  action and member list/invite/revoke, tapping through from Home into a new
+  action and member list/invite/revoke, tapping through from Home into a
   `WorkspaceDetail` screen — found and fixed a real bug along the way
   (`workspace.list`'s `status` field was serializing Go's raw field names
   instead of the camelCase shape the client expects, so `w.status?.state`,
   including the tray icon's syncing/error coloring, was silently reading
-  `undefined`). Remaining: sync history (beyond the latest result), settings,
-  native billing.
+  `undefined`). A `Settings` screen renames this device. A `Billing` screen
+  shows storage usage and starts a Creem checkout for Plus/Pro (HTTPS
+  straight to apps/web, not the daemon, per the decision above) — there's no
+  manage/cancel-subscription endpoint anywhere yet, web dashboard included,
+  so that stays out of scope until the web side has one. Remaining: sync
+  history beyond the single latest result.
 - **Phase D — packaging & release.** electron-builder, codesigning +
   notarization for the `.app` and the bundled Go binary, `electron-updater`,
   the Homebrew cask update.
