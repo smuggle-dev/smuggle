@@ -25,9 +25,15 @@ type Options struct {
 	Log       Logf
 }
 
+// maxHistory bounds each workspace's in-memory sync history — a recent-
+// activity list for a UI, not an audit log, so it doesn't need to grow
+// without limit or survive a daemon restart.
+const maxHistory = 20
+
 var (
 	statusMu sync.Mutex
-	statuses = map[string]daemon.Status{} // workspace dir -> last-reported status
+	statuses = map[string]daemon.Status{}   // workspace dir -> last-reported status
+	history  = map[string][]daemon.Status{} // workspace dir -> recent terminal reports, oldest first
 )
 
 // Snapshot returns the current status of every workspace the agent is
@@ -45,15 +51,38 @@ func Snapshot() map[string]daemon.Status {
 	return out
 }
 
+// History returns the most recent terminal (non-"syncing") status reports
+// for a workspace, oldest first, capped at maxHistory. Like Snapshot, this
+// is in-memory only — it resets when the daemon restarts.
+func History(dir string) []daemon.Status {
+	statusMu.Lock()
+	defer statusMu.Unlock()
+	h := history[dir]
+	out := make([]daemon.Status, len(h))
+	copy(out, h)
+	return out
+}
+
 func setStatus(dir string, s daemon.Status) {
 	statusMu.Lock()
 	statuses[dir] = s
+	// "syncing" is a transient in-progress marker, not an outcome — only
+	// terminal reports (idle-with-result or error) belong in history, or
+	// every sync would show up twice.
+	if s.State != "syncing" {
+		h := append(history[dir], s)
+		if len(h) > maxHistory {
+			h = h[len(h)-maxHistory:]
+		}
+		history[dir] = h
+	}
 	statusMu.Unlock()
 }
 
 func clearStatus(dir string) {
 	statusMu.Lock()
 	delete(statuses, dir)
+	delete(history, dir)
 	statusMu.Unlock()
 }
 

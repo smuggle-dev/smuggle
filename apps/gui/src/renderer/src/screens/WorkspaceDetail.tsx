@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { MemberInfo, WorkspaceInfo } from "../../../shared/rpc";
+import type { MemberInfo, WorkspaceInfo, WorkspaceStatus } from "../../../shared/rpc";
 import { useAsyncAction } from "../useAsyncAction";
-import { lastSyncedLabel, statusColor, statusLabel } from "../workspaceStatus";
+import { historyEntryColor, historyEntrySummary, lastSyncedLabel, statusColor, statusLabel } from "../workspaceStatus";
 import ErrorBanner from "../components/ErrorBanner";
 
 interface Props {
@@ -18,6 +18,7 @@ export default function WorkspaceDetail({ dir, onBack }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [members, setMembers] = useState<MemberInfo[] | null>(null);
   const [membersError, setMembersError] = useState<string | null>(null);
+  const [history, setHistory] = useState<WorkspaceStatus[] | null>(null);
   const [inviteUsername, setInviteUsername] = useState("");
   const [revokingUsername, setRevokingUsername] = useState<string | null>(null);
   const syncNow = useAsyncAction<unknown>();
@@ -48,9 +49,22 @@ export default function WorkspaceDetail({ dir, onBack }: Props) {
       .catch((err: unknown) => setMembersError((err as Error).message));
   }
 
+  // Best-effort — a history hiccup shouldn't block the rest of the screen,
+  // so failures here are silent rather than another error banner.
+  function refreshHistory() {
+    window.api
+      .rpc("workspace.history", { dir })
+      .then(setHistory)
+      .catch(() => {});
+  }
+
   useEffect(() => {
     refreshWorkspace();
-    const interval = setInterval(refreshWorkspace, POLL_INTERVAL_MS);
+    refreshHistory();
+    const interval = setInterval(() => {
+      refreshWorkspace();
+      refreshHistory();
+    }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dir]);
@@ -62,7 +76,10 @@ export default function WorkspaceDetail({ dir, onBack }: Props) {
 
   async function onSyncNow() {
     const result = await syncNow.run(() => window.api.rpc("workspace.syncNow", { dir }));
-    if (result) refreshWorkspace();
+    if (result) {
+      refreshWorkspace();
+      refreshHistory();
+    }
   }
 
   async function onInvite(e: FormEvent) {
@@ -160,6 +177,26 @@ export default function WorkspaceDetail({ dir, onBack }: Props) {
           </button>
         </form>
         {invite.error && <ErrorBanner message={invite.error} />}
+      </div>
+
+      <div className="card" style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+        <p>
+          <strong>Recent activity</strong>
+        </p>
+        {history?.length === 0 && <small>No sync attempts yet.</small>}
+        {history && history.length > 0 && (
+          <div>
+            {[...history].reverse().map((h, i) => (
+              // No stable id on a status report — index into a list that
+              // only grows at the front (newest prepended here) is fine.
+              <div key={i} className="list-row" style={{ cursor: "default" }}>
+                <span className={`status-dot status-dot--${historyEntryColor(h)}`} aria-hidden />
+                <span className="title">{historyEntrySummary(h)}</span>
+                <small>{lastSyncedLabel(h.at) ?? ""}</small>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </>
   );

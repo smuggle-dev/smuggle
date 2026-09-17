@@ -12,6 +12,7 @@ func TestSnapshotEmpty(t *testing.T) {
 	// are added later) must not leak status between them.
 	statusMu.Lock()
 	statuses = map[string]daemon.Status{}
+	history = map[string][]daemon.Status{}
 	statusMu.Unlock()
 
 	snap := Snapshot()
@@ -23,6 +24,7 @@ func TestSnapshotEmpty(t *testing.T) {
 func TestSetStatusAndSnapshot(t *testing.T) {
 	statusMu.Lock()
 	statuses = map[string]daemon.Status{}
+	history = map[string][]daemon.Status{}
 	statusMu.Unlock()
 
 	setStatus("/ws/a", daemon.Status{State: "syncing"})
@@ -43,6 +45,7 @@ func TestSetStatusAndSnapshot(t *testing.T) {
 func TestSnapshotIsACopy(t *testing.T) {
 	statusMu.Lock()
 	statuses = map[string]daemon.Status{}
+	history = map[string][]daemon.Status{}
 	statusMu.Unlock()
 
 	setStatus("/ws/a", daemon.Status{State: "idle"})
@@ -57,6 +60,7 @@ func TestSnapshotIsACopy(t *testing.T) {
 func TestClearStatus(t *testing.T) {
 	statusMu.Lock()
 	statuses = map[string]daemon.Status{}
+	history = map[string][]daemon.Status{}
 	statusMu.Unlock()
 
 	setStatus("/ws/a", daemon.Status{State: "idle"})
@@ -65,11 +69,55 @@ func TestClearStatus(t *testing.T) {
 	if snap := Snapshot(); len(snap) != 0 {
 		t.Fatalf("expected status to be cleared, got %+v", snap)
 	}
+	if h := History("/ws/a"); len(h) != 0 {
+		t.Fatalf("expected history to be cleared too, got %+v", h)
+	}
+}
+
+func TestHistorySkipsSyncingRecordsTerminal(t *testing.T) {
+	statusMu.Lock()
+	statuses = map[string]daemon.Status{}
+	history = map[string][]daemon.Status{}
+	statusMu.Unlock()
+
+	setStatus("/ws/a", daemon.Status{State: "syncing"})
+	setStatus("/ws/a", daemon.Status{State: "idle"})
+	setStatus("/ws/a", daemon.Status{State: "syncing"})
+	setStatus("/ws/a", daemon.Status{State: "error", LastError: "boom"})
+
+	h := History("/ws/a")
+	if len(h) != 2 {
+		t.Fatalf("expected 2 terminal entries (idle, error), got %+v", h)
+	}
+	if h[0].State != "idle" || h[1].State != "error" {
+		t.Fatalf("expected [idle, error] oldest first, got %+v", h)
+	}
+}
+
+func TestHistoryIsCappedAndACopy(t *testing.T) {
+	statusMu.Lock()
+	statuses = map[string]daemon.Status{}
+	history = map[string][]daemon.Status{}
+	statusMu.Unlock()
+
+	for i := 0; i < maxHistory+5; i++ {
+		setStatus("/ws/a", daemon.Status{State: "idle", LastError: shortName("/ws/x")})
+	}
+	h := History("/ws/a")
+	if len(h) != maxHistory {
+		t.Fatalf("expected history capped at %d, got %d", maxHistory, len(h))
+	}
+
+	h[0] = daemon.Status{State: "mutated"}
+	if got := History("/ws/a")[0]; got.State == "mutated" {
+		t.Fatal("internal history was mutated via the returned slice")
+	}
 }
 
 func TestStatusConcurrentAccess(t *testing.T) {
 	statusMu.Lock()
 	statuses = map[string]daemon.Status{}
+	history = map[string][]daemon.Status{}
 	statusMu.Unlock()
 
 	var wg sync.WaitGroup

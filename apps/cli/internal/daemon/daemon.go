@@ -22,8 +22,12 @@ type Logf func(format string, args ...any)
 // after every sync attempt so a UI (or the ipc socket server) can show live
 // state without re-deriving it from logs.
 type Status struct {
-	State        string // "syncing", "idle", or "error"
-	LastSyncedAt time.Time
+	State string // "syncing", "idle", or "error"
+	// At is when this report was generated — set on every terminal report
+	// (idle or error) so a history of attempts can be ordered/timestamped
+	// even for failed ones, unlike LastSyncedAt below.
+	At           time.Time
+	LastSyncedAt time.Time // only set when State == "idle": the last successful sync
 	LastError    string
 	LastResult   *sync.Result // nil until the first sync completes
 }
@@ -67,7 +71,7 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 		res, err := e.Sync(ctx)
 		if err != nil {
 			opts.Log("sync error (%s): %v", reason, err)
-			opts.Status(Status{State: "error", LastError: err.Error()})
+			opts.Status(Status{State: "error", At: time.Now(), LastError: err.Error()})
 			return
 		}
 		if res.Uploaded+res.Downloaded+res.Deleted+len(res.Conflicts) > 0 || res.Pushed {
@@ -77,7 +81,8 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 		for _, c := range res.Conflicts {
 			opts.Log("conflict: kept your version of %q as a conflicted copy", c)
 		}
-		opts.Status(Status{State: "idle", LastSyncedAt: time.Now(), LastResult: res})
+		now := time.Now()
+		opts.Status(Status{State: "idle", At: now, LastSyncedAt: now, LastResult: res})
 	}
 
 	doSync("startup")

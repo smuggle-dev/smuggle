@@ -220,6 +220,7 @@ func RegisterWorkspaceMethods(s *Server) {
 	s.Handle("workspace.init", handleWorkspaceInit)
 	s.Handle("workspace.clone", handleWorkspaceClone)
 	s.Handle("workspace.syncNow", handleWorkspaceSyncNow)
+	s.Handle("workspace.history", handleWorkspaceHistory)
 	s.Handle("workspace.members.list", handleWorkspaceMembersList)
 	s.Handle("workspace.members.invite", handleWorkspaceMembersInvite)
 	s.Handle("workspace.members.revoke", handleWorkspaceMembersRevoke)
@@ -248,14 +249,18 @@ type workspaceInfo struct {
 // marshaling it directly would send Go's exported field names (State,
 // LastSyncedAt, ...) instead of what every client-side type here expects.
 type workspaceStatus struct {
-	State        string      `json:"state"`
+	State string `json:"state"`
+	// At is when this report was generated, set for every terminal (idle or
+	// error) report — unlike LastSyncedAt, which is only meaningful on a
+	// successful sync, this lets a history list timestamp failures too.
+	At           time.Time   `json:"at"`
 	LastSyncedAt time.Time   `json:"lastSyncedAt"`
 	LastError    string      `json:"lastError,omitempty"`
 	LastResult   *syncResult `json:"lastResult,omitempty"`
 }
 
 func toWorkspaceStatus(st daemon.Status) workspaceStatus {
-	ws := workspaceStatus{State: st.State, LastSyncedAt: st.LastSyncedAt, LastError: st.LastError}
+	ws := workspaceStatus{State: st.State, At: st.At, LastSyncedAt: st.LastSyncedAt, LastError: st.LastError}
 	if st.LastResult != nil {
 		r := toSyncResult(st.LastResult)
 		ws.LastResult = &r
@@ -294,6 +299,26 @@ func handleWorkspaceList(_ context.Context, _ json.RawMessage) (any, error) {
 			info.Status = &ws
 		}
 		out = append(out, info)
+	}
+	return out, nil
+}
+
+type workspaceHistoryParams struct {
+	Dir string `json:"dir"`
+}
+
+// handleWorkspaceHistory returns a workspace's recent sync outcomes, oldest
+// first — the daemon's own bounded log (see agent.History), not a durable
+// version history (that's the deferred smuggle log/restore feature).
+func handleWorkspaceHistory(_ context.Context, params json.RawMessage) (any, error) {
+	p, err := decodeParams[workspaceHistoryParams](params)
+	if err != nil {
+		return nil, err
+	}
+	h := agent.History(p.Dir)
+	out := make([]workspaceStatus, len(h))
+	for i, st := range h {
+		out[i] = toWorkspaceStatus(st)
 	}
 	return out, nil
 }

@@ -1,4 +1,4 @@
-import type { WorkspaceInfo } from "../../shared/rpc";
+import type { WorkspaceInfo, WorkspaceStatus } from "../../shared/rpc";
 
 export type StatusColor = "green" | "orange" | "red" | "gray";
 
@@ -31,4 +31,21 @@ export function lastSyncedLabel(iso: string | undefined): string | null {
   const date = new Date(iso);
   if (date.getUTCFullYear() < 1971) return null;
   return date.toLocaleString();
+}
+
+// workspace.history entries are always terminal (never "syncing" — the
+// agent only records outcomes, see internal/agent.History), so unlike
+// statusColor/statusLabel above there's no locked/undefined/syncing case
+// to handle here.
+export function historyEntryColor(status: WorkspaceStatus): StatusColor {
+  return status.state === "error" ? "red" : "green";
+}
+
+export function historyEntrySummary(status: WorkspaceStatus): string {
+  if (status.state === "error") return status.lastError || "Error";
+  const r = status.lastResult;
+  if (!r) return "Synced";
+  const parts = [`↑${r.uploaded}`, `↓${r.downloaded}`, `×${r.deleted}`];
+  if (r.conflicts?.length) parts.push(`${r.conflicts.length} conflict copy`);
+  return parts.join(" ");
 }

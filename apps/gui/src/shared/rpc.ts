@@ -42,6 +42,10 @@ export interface AuthStatusResult {
 
 export interface WorkspaceStatus {
   state: "syncing" | "idle" | "error";
+  // Set on every terminal (idle or error) report — unlike lastSyncedAt,
+  // which is only meaningful after a successful sync, this timestamps
+  // failures too (see apps/cli/internal/daemon.Status.At).
+  at?: string;
   lastSyncedAt?: string;
   lastError?: string;
   lastResult?: {
@@ -117,6 +121,9 @@ export interface RpcMethods {
     result: { dir: string; workspaceId: string; sync: SyncResult };
   };
   "workspace.syncNow": { params: { dir: string }; result: SyncResult };
+  // Oldest first, capped at the daemon's in-memory history limit (20) — see
+  // apps/cli/internal/agent.History. Resets on daemon restart.
+  "workspace.history": { params: { dir: string }; result: WorkspaceStatus[] };
   "workspace.members.list": { params: { dir: string }; result: MemberInfo[] };
   "workspace.members.invite": { params: { dir: string; username: string }; result: { ok: boolean } };
   "workspace.members.revoke": { params: { dir: string; username: string }; result: { ok: boolean } };
