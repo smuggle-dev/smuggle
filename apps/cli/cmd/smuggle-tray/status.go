@@ -15,7 +15,8 @@ import (
 	"github.com/smuggle-dev/smuggle/internal/registry"
 )
 
-const defaultRemote = "https://smuggle.dev"
+// The canonical host, not the apex — see cmd/smuggle/main.go's defaultRemote.
+const defaultRemote = "https://www.smuggle.dev"
 
 type AuthStatus struct {
 	LoggedIn bool

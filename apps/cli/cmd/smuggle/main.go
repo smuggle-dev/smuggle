@@ -50,7 +50,11 @@ func defaultRemote() string {
 	if r := os.Getenv("SMUGGLE_REMOTE"); r != "" {
 		return r
 	}
-	return "https://smuggle.dev"
+	// The canonical host, not the apex — the apex 308-redirects here, and an
+	// Authorization header doesn't survive a cross-host redirect (stripped by
+	// both Go's net/http and Node's fetch), so anything skipping this default
+	// to hit the apex directly would silently lose its bearer token.
+	return "https://www.smuggle.dev"
 }
 
 // readLine reads a visible line from stdin, falling back to an env var.

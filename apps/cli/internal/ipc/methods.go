@@ -22,7 +22,11 @@ func defaultRemote() string {
 	if r := os.Getenv("SMUGGLE_REMOTE"); r != "" {
 		return r
 	}
-	return "https://smuggle.dev"
+	// The canonical host, not the apex — see cmd/smuggle/main.go's
+	// defaultRemote for why the apex is wrong here specifically (a
+	// cross-host 308 redirect strips the Authorization header a caller
+	// like the GUI's billing screen attaches to auth.token's result).
+	return "https://www.smuggle.dev"
 }
 
 // RegisterAuthMethods wires the auth.* methods onto s.
