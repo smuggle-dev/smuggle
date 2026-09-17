@@ -111,9 +111,16 @@ is shown).
   reports `accepted, source=Notarized Developer ID` and `stapler validate`
   passes. Remaining: the Homebrew cask itself (a separate tap repo, not
   started).
-- **Phase E — CLI repositioning.** Keep the CLI fully functional (same
-  internal packages the sidecar uses) but stop documenting it as the primary
-  onboarding path; move CLI docs to a power-user/automation section.
+- ✅ **Phase E — CLI repositioning.** The CLI itself is unchanged (same
+  internal packages the sidecar uses) — this was purely about not
+  *documenting* it as the onboarding path anymore. The homepage's install
+  section and the dashboard's "add this account on another machine" snippet
+  both led with raw CLI commands as the only next step, stale now that
+  Phase B/C built real onboarding screens into the app. Both now lead with
+  "launch the app," CLI usage moved into a collapsed, explicitly
+  scripting/CI-framed section. README keeps its CLI quick start as-is (a
+  GitHub README's audience is already technical) but gained a short Desktop
+  App pointer above it.
 
 **Carried over from the pre-pivot review, unchanged by which UI ships:**
 
