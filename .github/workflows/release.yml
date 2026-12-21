@@ -7,6 +7,7 @@ on:
 
 jobs:
   release:
+    if: github.repository == 'FragAverage/devbox'
     runs-on: macos-latest
     permissions:
       contents: write

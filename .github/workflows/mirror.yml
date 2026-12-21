@@ -11,6 +11,7 @@ on:
 
 jobs:
   mirror:
+    if: github.repository == 'FragAverage/devbox'
     name: Sync main + tags to smuggle-dev/smuggle
     runs-on: ubuntu-latest
     steps:
