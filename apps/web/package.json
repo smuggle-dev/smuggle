@@ -2,11 +2,13 @@
   "name": "smuggle-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Zero-knowledge backend for smuggle — stores only encrypted blobs and manifests",
+  "description": "Zero-knowledge backend for smuggle \u2014 stores only encrypted blobs and manifests",
   "scripts": {
     "dev": "next dev -p 8787",
     "build": "next build",
-    "start": "next start -p 8787"
+    "start": "next start -p 8787",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1075.0",
@@ -23,6 +25,7 @@
     "@types/node": "^22.0.0",
     "@types/pg": "^8.20.0",
     "@types/react": "^19.0.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vitest": "^5.1.2"
   }
 }

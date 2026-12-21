@@ -124,10 +124,11 @@ is shown).
 
 **Carried over from the pre-pivot review, unchanged by which UI ships:**
 
-- Backend test coverage for auth, workspace member authorization, and the
-  billing webhook — `apps/web/` currently has zero test files, and this is the
-  credibility floor for a zero-knowledge product regardless of which client
-  talks to that API.
+- ✅ Backend test coverage for auth, workspace member authorization, and the
+  billing webhook — done 2026-12-21 (`apps/web/test/`, 16 tests against a live
+  throwaway server; wired into `make e2e` and CI). This was the credibility
+  floor for a zero-knowledge product regardless of which client talks to that
+  API.
 - Rate limiting on registration and blob upload before any public,
   unauthenticated signup.
 - Documenting the whole-file-sync and revoke-doesn't-rotate-keys tradeoffs
@@ -177,6 +178,13 @@ is shown).
 ### Performance & robustness
 - **Chunked / content-defined chunking** for large-file dedup and partial-file
   sync (MVP is whole-file).
+- ✅ **Adaptive remote polling** (2026-12-21): the daemon's per-workspace
+  pull tick was a fixed 5s, so every idle workspace pinged the backend —
+  and its database — forever. Polls now back off geometrically (5s → 15s →
+  45s → … capped at 5min) while they come back empty, and snap back to hot
+  polling on any local fs event or a sync that moved something. This is the
+  cheap half of the fix; the metered-billing pain (Neon compute-hours from
+  constant polling) is fully addressed only by the push transport below.
 - **Real-time push** (SSE/WebSocket) to replace polling in the daemon.
 - Migrate the local base index from JSON to **SQLite** for large workspaces.
 - OS-keychain caching of the derived key (avoid re-entering the passphrase);

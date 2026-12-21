@@ -1,0 +1,68 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the in-flight run — saves runner
+# minutes on rapid-fire build-in-public commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go (vet + unit/integration)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/cli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/cli/go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
+  gui-unit:
+    name: GUI (typecheck + unit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/gui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/gui/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run
+
+  e2e:
+    name: Full E2E (API + CLI + desktop app)
+    runs-on: macos-latest # the desktop-app layer needs a real GUI session
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/cli/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/gui/package-lock.json
+      - name: Install dependencies
+        run: |
+          cd apps/web && npm ci
+          cd ../gui && npm ci
+      - name: Run the full suite
+        # Starts its own throwaway backend; runs API tests, the CLI
+        # recovery-key e2e, and the Electron app driven over CDP.
+        run: bash scripts/e2e-all.sh

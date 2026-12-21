@@ -101,7 +101,7 @@ The project uses a `Makefile` to orchestrate common tasks.
 | :--- | :--- |
 | `make build` | Build CLI and macOS tray app |
 | `make test` | Run Go unit and integration tests |
-| `make e2e` | Run full end-to-end tests against the backend |
+| `make e2e` | Run the full end-to-end suite (starts its own throwaway backend): API tests, CLI recovery-key e2e, and the desktop app driven over CDP |
 | `make dev` | Run the backend + website in development mode |
 | `make clean` | Remove build artifacts |
 

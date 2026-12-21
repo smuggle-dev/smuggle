@@ -7,6 +7,12 @@ import type { RpcClient } from "./rpcClient";
 import type { RpcMethodName, RpcMethods } from "../shared/rpc";
 import type { AccountSummary, PlanSlug } from "../shared/billing";
 
+// E2E test seam: expose Chromium's remote debugging port so scripts/e2e.mjs
+// can drive the renderer over CDP. Set only by the test harness.
+if (process.env.SMUGGLE_E2E_DEBUG_PORT) {
+  app.commandLine.appendSwitch("remote-debugging-port", process.env.SMUGGLE_E2E_DEBUG_PORT);
+}
+
 let daemonClient: RpcClient | null = null;
 let daemonConnecting: Promise<RpcClient> | null = null;
 
@@ -48,6 +54,9 @@ ipcMain.handle(
 );
 
 ipcMain.handle("dialog:pickDirectory", async () => {
+  // E2E test seam: a native open dialog can't be driven over CDP, so the
+  // test harness pre-seeds the folder the picker should return.
+  if (process.env.SMUGGLE_E2E_PICK_DIR) return process.env.SMUGGLE_E2E_PICK_DIR;
   const result = await dialog.showOpenDialog({
     properties: ["openDirectory", "createDirectory"],
   });

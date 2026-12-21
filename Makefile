@@ -66,10 +66,22 @@ install-tray:
 test:
 	go test -C apps/cli ./...
 
-## e2e: run the full end-to-end test against a running backend
+## e2e: full end-to-end suite — starts a throwaway backend, then runs the
+## API tests, the CLI recovery-key e2e, and the desktop app e2e (over CDP)
 .PHONY: e2e
-e2e: build-cli
-	SMUGGLE="$(BIN)/smuggle" bash scripts/e2e.sh
+e2e:
+	bash scripts/e2e-all.sh
+
+## e2e-api: backend API tests only — needs a server running (see e2e-all.sh)
+.PHONY: e2e-api
+e2e-api:
+	cd apps/web && E2E_REMOTE="$${E2E_REMOTE:-http://localhost:8787}" npx vitest run
+
+## e2e-gui: desktop app e2e only — needs a backend running + `npm run build`
+## in apps/gui. SMUGGLE_BIN/E2E_REMOTE/SERVER_DATA are honored.
+.PHONY: e2e-gui
+e2e-gui: build-cli
+	cd apps/gui && SMUGGLE_BIN="$(CURDIR)/bin/smuggle" node scripts/e2e.mjs
 
 ## fmt: format all Go code
 .PHONY: fmt
