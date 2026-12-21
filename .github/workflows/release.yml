@@ -57,4 +57,5 @@ jobs:
         run: >-
           gh release upload "${GITHUB_REF_NAME}"
           apps/gui/dist/*.dmg apps/gui/dist/*.zip
-          apps/gui/dist/latest-mac.yml --clobber
+          apps/gui/dist/latest-mac.yml
+          --clobber -R smuggle-dev/smuggle
