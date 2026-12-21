@@ -76,8 +76,12 @@ if [ "${SMUGGLE_E2E_SKIP_API:-0}" != "1" ]; then
   if ! (cd "$ROOT/apps/web" && E2E_REMOTE="$REMOTE" \
     CREEM_WEBHOOK_SECRET="e2e-webhook-secret" \
     CREEM_PRODUCT_PLUS="plus-test-product" \
-    npx vitest run); then
+    npx vitest run > "$TMP/api.log" 2>&1); then
     fail=1
+    echo "   (api test log tail:)"
+    tail -30 "$TMP/api.log" | sed 's/^/   /'
+    echo "   (server log tail:)"
+    tail -30 "$TMP/server.log" | sed 's/^/   /'
   fi
 fi
 
