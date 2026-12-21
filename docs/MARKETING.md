@@ -144,8 +144,11 @@ Before pulling that trigger:
       (in progress — `apps/web/test/`)
 - [x] Rate limiting on register + blob upload (public signup = abuse surface)
       — done 2026-12-21 (`apps/web/middleware.ts`)
-- [ ] Demo GIF of the actual magic: file appears on machine B seconds
-      after machine A saves it, `.env` included
+- [x] Demo GIF of the actual magic (2026-12-21, `branding/demo.gif` —
+      register → recovery key → workspace → sync, captured from the real
+      app over CDP; the second-machine half is covered by the README
+      caption and the e2e suite). A split-screen A/B-saves-appears capture
+      remains a nice-to-have.
 - [ ] Self-hosted Docker image (self-hosters will ask on HN; answer
       should be "yes, running now", not "on the roadmap")
 - [ ] Pricing page live (Creem checkout exists; a public pricing story

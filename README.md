@@ -8,6 +8,13 @@ Unlike [git](https://git-scm.com/), there are no repos and no commits. A folder 
 ![Go Version](https://img.shields.io/badge/go-1.26-blue)
 ![Status](https://img.shields.io/badge/status-MVP-orange)
 
+![Smuggle demo: create an account, save the recovery key, and watch a .env sync](branding/demo.gif)
+
+_Above: register → recovery key (shown once) → create a workspace → sync.
+On a second machine, `smuggle login` + `clone` and the same folder appears —
+`.env` included. Regenerate this capture with
+`node apps/gui/scripts/demo-capture.mjs`._
+
 ---
 
 ## ✨ Key Features
