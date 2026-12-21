@@ -41,6 +41,14 @@ jobs:
           npm run build
           npx electron-builder --mac --publish never
 
+      # Re-tag safety: a previous run (or the original import) may have left
+      # a release at this tag, and goreleaser's upload 422s on same-named
+      # assets. Start from a clean slate; the tag itself is kept.
+      - name: Delete any existing release for this tag
+        env:
+          GH_TOKEN: ${{ secrets.GORELEASER_TOKEN }}
+        run: gh release delete "${GITHUB_REF_NAME}" -R smuggle-dev/smuggle -y || true
+
       - uses: goreleaser/goreleaser-action@v6
         with:
           version: latest
