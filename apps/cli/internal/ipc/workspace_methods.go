@@ -3,7 +3,10 @@ package ipc
 import (
 	"context"
 	"encoding/json"
+	"time"
 
+	"github.com/smuggle-dev/smuggle/internal/agent"
+	"github.com/smuggle-dev/smuggle/internal/daemon"
 	"github.com/smuggle-dev/smuggle/internal/sync"
 	"github.com/smuggle-dev/smuggle/internal/workspace"
 )
@@ -95,8 +98,17 @@ func handleWorkspaceSyncNow(ctx context.Context, params json.RawMessage) (any, e
 	}
 	res, err := ws.Engine.Sync(ctx)
 	if err != nil {
+		// Report the failed attempt through the agent too, so manual syncs
+		// show up in recent activity the same way the watch loop's errors do.
+		agent.Record(p.Dir, daemon.Status{State: "error", At: time.Now(), LastError: err.Error()})
 		return nil, err
 	}
+	// Report through the agent: this Sync runs on its own engine instance, so
+	// the watch loop's Status never observes it. Without this, "Sync now"
+	// would upload correctly and then look like it did nothing — the status
+	// card and recent-activity list only ever read the agent's state.
+	now := time.Now()
+	agent.Record(p.Dir, daemon.Status{State: "idle", At: now, LastSyncedAt: now, LastResult: res})
 	return toSyncResult(res), nil
 }
 

@@ -79,6 +79,12 @@ func setStatus(dir string, s daemon.Status) {
 	statusMu.Unlock()
 }
 
+// Record reports a sync outcome for a workspace from outside a watch loop.
+// The ipc server's workspace.syncNow runs its own engine Sync (so the caller
+// gets a result immediately); without this, that outcome would never reach
+// the status/history the UI reads, and "Sync now" would appear to do nothing.
+func Record(dir string, s daemon.Status) { setStatus(dir, s) }
+
 func clearStatus(dir string) {
 	statusMu.Lock()
 	delete(statuses, dir)
