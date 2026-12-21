@@ -38,7 +38,7 @@ export default function CreateWorkspaceForm({ onCreated, onCancel }: Props) {
           required
           minLength={1}
           maxLength={50}
-          pattern="[a-z0-9][a-z0-9-]*"
+          pattern="[a-z0-9][-a-z0-9]*"
         />
       </label>
       <div>

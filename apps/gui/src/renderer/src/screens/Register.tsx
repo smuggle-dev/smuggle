@@ -64,7 +64,7 @@ export default function Register({ onBack, onDone }: Props) {
             required
             minLength={3}
             maxLength={30}
-            pattern="[a-z0-9][a-z0-9-]*"
+            pattern="[a-z0-9][-a-z0-9]*"
           />
         </label>
         <label>
