@@ -20,13 +20,17 @@ jobs:
           fetch-depth: 0
       - name: Push to the public repo
         env:
-          TOKEN: ${{ secrets.GORELEASER_TOKEN }}
+          SSH_KEY: ${{ secrets.MIRROR_SSH_KEY }}
         run: |
-          git remote add public "https://x-access-token:${TOKEN}@github.com/smuggle-dev/smuggle.git"
-          # actions/checkout sets a repo-scoped extraheader credential that
-          # would otherwise win over the URL token and get denied (the bot
-          # has no access to the public repo). Drop it for this push.
-          git config --local --unset http.https://github.com/.extraheader || true
+          # SSH deploy key, not a PAT: the GORELEASER_TOKEN PAT lacks the
+          # `workflow` scope, so any push touching .github/workflows/* is
+          # rejected — and CI fixes touch workflow files often. Deploy keys
+          # don't carry that restriction.
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git remote add public ssh://git@github.com/smuggle-dev/smuggle.git
           # $GITHUB_SHA, not `main`: tag-triggered runs check out detached.
           git push public "${GITHUB_SHA}:refs/heads/main" --force
           git push public --tags --force
