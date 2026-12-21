@@ -14,7 +14,21 @@ export default function Register({ onBack, onDone }: Props) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [copied, setCopied] = useState(false);
   const { run, pending, error } = useAsyncAction<void>();
+
+  // The recovery key is shown exactly once and is the only way back in, so
+  // copying it should be one click — retyping a 15-group key invites typos.
+  async function copyKey() {
+    if (!recoveryKey) return;
+    try {
+      await navigator.clipboard.writeText(recoveryKey);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable (permissions etc.) — the key is on screen to copy by hand.
+    }
+  }
 
   const passwordTooShort = password.length > 0 && password.length < 8;
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
@@ -36,6 +50,9 @@ export default function Register({ onBack, onDone }: Props) {
           forget your password. It&rsquo;s never shown again — save it in a password manager now.
         </p>
         <div className="recovery-key">{recoveryKey}</div>
+        <button className="btn btn-secondary" type="button" onClick={copyKey}>
+          {copied ? "Copied" : "Copy recovery key"}
+        </button>
         <label className="checkbox-row">
           <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
           I&rsquo;ve saved my recovery key somewhere safe
