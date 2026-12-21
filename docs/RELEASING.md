@@ -4,6 +4,13 @@ The `smuggle` CLI is a single static Go binary distributed via GitHub Releases,
 Homebrew, a curl installer, and `go install`. Releases are automated with
 [GoReleaser](https://goreleaser.com).
 
+**Two repos:** development happens in `FragAverage/devbox` (private); releases
+publish to `smuggle-dev/smuggle` (public — the site, tap, and listings point
+there). `.github/workflows/mirror.yml` force-pushes main + tags to the public
+repo on every push, over an SSH deploy key (`MIRROR_SSH_KEY` secret) — the
+`GORELEASER_TOKEN` PAT lacks the `workflow` scope, so it cannot push commits
+that touch `.github/workflows/*`.
+
 ## One-time setup
 
 1. Create the release repo `github.com/smuggle-dev/smuggle` and a tap repo
