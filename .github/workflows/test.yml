@@ -23,6 +23,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: apps/cli/go.mod
+      # The tray binary imports getlantern/systray, whose Linux cgo backend
+      # needs appindicator headers via pkg-config. (The release builds only
+      # ship the tray on macOS, but `go vet ./...` type-checks everything.)
+      - name: Install tray headers (systray cgo)
+        run: sudo apt-get update && sudo apt-get install -y libayatana-appindicator3-dev
       - run: go vet ./...
       - run: go test ./...
 
