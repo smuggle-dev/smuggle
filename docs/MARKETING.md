@@ -140,8 +140,9 @@ Before pulling that trigger:
 
 - [x] Homepage + README tell the solo-dev story (done 2026-12-21)
 - [x] Brand/OG assets (done — opengraph-image, brand guidelines)
-- [ ] Backend test coverage: auth, member authorization, billing webhook
-      (in progress — `apps/web/test/`)
+- [x] Backend test coverage: auth, member authorization, billing webhook
+      (done 2026-12-21 — `apps/web/test/`, 18 tests against a live server,
+      wired into CI's Full E2E job)
 - [x] Rate limiting on register + blob upload (public signup = abuse surface)
       — done 2026-12-21 (`apps/web/middleware.ts`)
 - [x] Demo GIF of the actual magic (2026-12-21, `apps/web/public/demo.gif` —
@@ -149,10 +150,11 @@ Before pulling that trigger:
       app over CDP; the second-machine half is covered by the README
       caption and the e2e suite). A split-screen A/B-saves-appears capture
       remains a nice-to-have.
-- [ ] Self-hosted Docker image (self-hosters will ask on HN; answer
-      should be "yes, running now", not "on the roadmap")
-- [ ] Pricing page live (Creem checkout exists; a public pricing story
-      doesn't)
+- [x] Self-hosted Docker image (done 2026-12-21 — `docker-compose.yml` +
+      `apps/web/Dockerfile`, filesystem store, verified by the full e2e
+      suite against the container)
+- [x] Pricing page live (done 2026-12-21 — `/pricing`, public plans API
+      reading real Creem prices; checkout resolves the user server-side)
 
 ## The Theo (t3.gg) adjacency — a ready-made wedge
 
