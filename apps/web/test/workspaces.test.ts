@@ -149,7 +149,11 @@ describe("workspaces: manifests, blobs, quota", () => {
     const created = await createWorkspace(a.token, "blob-proj");
     const wsId = (created.body as { workspace_id: string }).workspace_id;
 
-    const secret = new TextEncoder().encode("API_KEY=top-secret-do-not-leak-9f3a");
+    // Distinct from e2e.sh's secret on purpose: this test talks to the blob
+  // route directly (the wire format), and encryption happens client-side in
+  // the real flow — so these bytes land in server storage as plaintext by
+  // design. e2e.sh's zero-knowledge grep shares this data dir in e2e-all.
+  const secret = new TextEncoder().encode("API_KEY=blob-layer-roundtrip-test-4f8a");
     const blobId = "a1".repeat(16); // valid content-addressed hex id
 
     const put = await api(`/api/workspaces/${wsId}/blobs/${blobId}`, { method: "PUT", body: secret }, a.token);
@@ -162,7 +166,7 @@ describe("workspaces: manifests, blobs, quota", () => {
     expect(getRes.status).toBe(200);
     expect(getRes.headers.get("content-type")).toBe("application/octet-stream");
     const got = new TextDecoder().decode(await getRes.arrayBuffer());
-    expect(got).toBe("API_KEY=top-secret-do-not-leak-9f3a");
+    expect(got).toBe("API_KEY=blob-layer-roundtrip-test-4f8a");
 
     // The quota reflects the stored bytes.
     const me = await api("/api/me", {}, a.token);
