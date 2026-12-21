@@ -129,8 +129,12 @@ is shown).
   throwaway server; wired into `make e2e` and CI). This was the credibility
   floor for a zero-knowledge product regardless of which client talks to that
   API.
-- Rate limiting on registration and blob upload before any public,
-  unauthenticated signup.
+- ✅ Rate limiting on registration and blob upload before any public,
+  unauthenticated signup (2026-12-21): fixed-window per-IP limits on
+  register/login/recover/blob-PUT in `apps/web/middleware.ts`, covered by
+  `apps/web/test/zz-ratelimit.test.ts`. Counters are per-instance on
+  serverless — fine against casual abuse; the upgrade path (shared counter
+  store) is noted under Security hardening.
 - Documenting the whole-file-sync and revoke-doesn't-rotate-keys tradeoffs
   for users, since they're real security/behavior properties, not bugs.
 
@@ -192,5 +196,7 @@ is shown).
 
 ### Security hardening
 - Rotate workspace tokens; scope tokens per device.
-- Rate limiting / quota on the backend; blob garbage collection for versions no
-  longer referenced once history retention is bounded.
+- ✅ Rate limiting (per-IP fixed window, `apps/web/middleware.ts`) and quota
+  (enforced on blob PUT) on the backend. Remaining: **shared counter store**
+  if per-instance limits ever prove too loose, and blob garbage collection for
+  versions no longer referenced once history retention is bounded.

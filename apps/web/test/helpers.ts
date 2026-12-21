@@ -17,10 +17,17 @@ export interface ApiResult {
   body: unknown;
 }
 
+// Per-process client identity. The middleware rate-limits by x-forwarded-for;
+// giving each test run its own synthetic IP keeps repeated suite runs against
+// one long-running dev server from exhausting a shared bucket. (The rate-limit
+// test itself uses an explicit IP so it always gets a fresh window.)
+const TEST_IP = `10.20.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`;
+
 export async function api(path: string, init: RequestInit = {}, token?: string): Promise<ApiResult> {
   const res = await fetch(REMOTE + path, {
     ...init,
     headers: {
+      "x-forwarded-for": TEST_IP,
       ...(init.headers as Record<string, string> | undefined),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },

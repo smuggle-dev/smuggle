@@ -142,7 +142,8 @@ Before pulling that trigger:
 - [x] Brand/OG assets (done — opengraph-image, brand guidelines)
 - [ ] Backend test coverage: auth, member authorization, billing webhook
       (in progress — `apps/web/test/`)
-- [ ] Rate limiting on register + blob upload (public signup = abuse surface)
+- [x] Rate limiting on register + blob upload (public signup = abuse surface)
+      — done 2026-12-21 (`apps/web/middleware.ts`)
 - [ ] Demo GIF of the actual magic: file appears on machine B seconds
       after machine A saves it, `.env` included
 - [ ] Self-hosted Docker image (self-hosters will ask on HN; answer
