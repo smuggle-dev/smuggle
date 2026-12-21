@@ -285,3 +285,48 @@ code,
   font-size: 0.92rem;
   line-height: 1.55;
 }
+
+/* Devlog article body */
+.post-body {
+  margin-top: 1.5rem;
+}
+.post-body h2 {
+  font-size: 1.15rem;
+  margin: 1.8rem 0 0.6rem;
+}
+.post-body p {
+  margin: 0 0 0.9rem;
+  line-height: 1.65;
+}
+.post-body ul {
+  margin: 0 0 0.9rem 1.2rem;
+  line-height: 1.65;
+}
+.post-body pre {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.post-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 0.3em;
+}
+.post-body pre code {
+  border: none;
+  padding: 0;
+  background: none;
+}
+.post-body a {
+  color: var(--accent);
+}
+.post-body em {
+  color: var(--muted);
+}
