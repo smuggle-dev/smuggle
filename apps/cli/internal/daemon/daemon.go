@@ -66,15 +66,16 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 	defer w.Close()
 	addWatches(w, root, matcher, opts.Log)
 
-	doSync := func(reason string) {
+	doSync := func(reason string) bool {
 		opts.Status(Status{State: "syncing"})
 		res, err := e.Sync(ctx)
 		if err != nil {
 			opts.Log("sync error (%s): %v", reason, err)
 			opts.Status(Status{State: "error", At: time.Now(), LastError: err.Error()})
-			return
+			return false
 		}
-		if res.Uploaded+res.Downloaded+res.Deleted+len(res.Conflicts) > 0 || res.Pushed {
+		changed := res.Uploaded+res.Downloaded+res.Deleted+len(res.Conflicts) > 0 || res.Pushed
+		if changed {
 			opts.Log("synced (%s): up=%d down=%d del=%d conflicts=%d v%d",
 				reason, res.Uploaded, res.Downloaded, res.Deleted, len(res.Conflicts), res.Version)
 		}
@@ -83,13 +84,21 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 		}
 		now := time.Now()
 		opts.Status(Status{State: "idle", At: now, LastSyncedAt: now, LastResult: res})
+		return changed
 	}
 
 	doSync("startup")
 
 	debounce := time.NewTimer(opts.Debounce)
 	debounce.Stop()
-	poll := time.NewTicker(opts.Poll)
+
+	// Adaptive remote polling. A fixed 5s tick means every idle workspace
+	// pokes the backend — and its database — forever, which is cheap on a
+	// dev machine and expensive on a metered one. Back off geometrically
+	// while polls come back empty; snap back to the base interval on any
+	// sign of activity (local fs events or a sync that moved something).
+	idlePolls := 0
+	poll := time.NewTimer(pollIntervalFor(idlePolls, opts.Poll, maxPollInterval))
 	defer poll.Stop()
 	pending := false
 
@@ -111,13 +120,25 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 			}
 			debounce.Reset(opts.Debounce)
 			pending = true
+			// Local activity means the remote likely moved too: poll hot.
+			idlePolls = 0
+			poll.Stop()
+			poll.Reset(pollIntervalFor(idlePolls, opts.Poll, maxPollInterval))
 		case <-debounce.C:
 			pending = false
-			doSync("local change")
+			if doSync("local change") {
+				idlePolls = 0
+			}
 		case <-poll.C:
 			if !pending {
-				doSync("poll")
+				if doSync("poll") {
+					idlePolls = 0
+				} else {
+					idlePolls++
+				}
 			}
+			poll.Stop()
+			poll.Reset(pollIntervalFor(idlePolls, opts.Poll, maxPollInterval))
 		case err, ok := <-w.Errors:
 			if !ok {
 				return nil
@@ -125,6 +146,24 @@ func Run(ctx context.Context, e *sync.Engine, matcher *config.Matcher, opts Opti
 			opts.Log("watch error: %v", err)
 		}
 	}
+}
+
+// maxPollInterval is the ceiling for adaptive remote polling: an idle
+// workspace still checks in every 5 minutes, so a change on another machine
+// surfaces promptly even on a laptop that has been asleep for hours.
+const maxPollInterval = 5 * time.Minute
+
+// pollIntervalFor returns the remote-poll delay after `idle` consecutive
+// empty polls: the base interval, then base*3, base*9, ... capped at max.
+func pollIntervalFor(idle int, base, max time.Duration) time.Duration {
+	d := base
+	for i := 0; i < idle; i++ {
+		d *= 3
+		if d >= max {
+			return max
+		}
+	}
+	return d
 }
 
 // addWatches walks the tree and watches every non-ignored directory.
