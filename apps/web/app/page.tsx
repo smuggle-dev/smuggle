@@ -35,6 +35,21 @@ export default async function Home() {
         </div>
       </section>
 
+      <section style={{ display: "flex", justifyContent: "center", marginTop: "2rem" }}>
+        {/* The product demonstrating itself: register, the one-time recovery
+            key, a workspace, and a real sync — captured from the app. */}
+        <img
+          src="/demo.gif"
+          alt="Smuggle app demo: create an account, save the recovery key, create a workspace, and sync a .env file"
+          style={{
+            width: "100%",
+            maxWidth: 420,
+            borderRadius: "var(--radius, 16px)",
+            border: "1px solid var(--border)",
+          }}
+        />
+      </section>
+
       <section className="feature-grid">
         <div className="feature">
           <h3>No repos, no commits</h3>

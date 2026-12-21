@@ -144,7 +144,7 @@ Before pulling that trigger:
       (in progress — `apps/web/test/`)
 - [x] Rate limiting on register + blob upload (public signup = abuse surface)
       — done 2026-12-21 (`apps/web/middleware.ts`)
-- [x] Demo GIF of the actual magic (2026-12-21, `branding/demo.gif` —
+- [x] Demo GIF of the actual magic (2026-12-21, `apps/web/public/demo.gif` —
       register → recovery key → workspace → sync, captured from the real
       app over CDP; the second-machine half is covered by the README
       caption and the e2e suite). A split-screen A/B-saves-appears capture

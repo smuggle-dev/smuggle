@@ -11,7 +11,7 @@
 //
 // Usage: E2E_REMOTE=http://localhost:8791 SMUGGLE_BIN=../../bin/smuggle \
 //          node scripts/demo-capture.mjs
-// Output: ../../branding/demo.gif (plus frames under $TMPDIR for inspection)
+// Output: apps/web/public/demo.gif (plus frames under $TMPDIR for inspection)
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { createConnection } from "node:net";
@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 const GUI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REMOTE = (process.env.E2E_REMOTE || "http://localhost:8787").replace(/\/$/, "");
 const CLI_BIN = resolve(GUI_ROOT, process.env.SMUGGLE_BIN || "../../bin/smuggle");
-const OUT_GIF = resolve(GUI_ROOT, "../../branding/demo.gif");
+const OUT_GIF = resolve(GUI_ROOT, "../web/public/demo.gif");
 
 const TMP = mkdtempSync("/tmp/smuggle-demo.XXXXXX");
 const FRAMES = join(TMP, "frames");
