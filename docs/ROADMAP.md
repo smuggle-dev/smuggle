@@ -189,6 +189,12 @@ is shown).
   polling on any local fs event or a sync that moved something. This is the
   cheap half of the fix; the metered-billing pain (Neon compute-hours from
   constant polling) is fully addressed only by the push transport below.
+  Measured 2026-12-21: an idle workspace now makes 2 backend requests per
+  100s (the +45s/+90s backoff ticks), settling at 1 per 5min at the cap -
+  versus 20 per 100s under the fixed 5s tick. An audit of every client's
+  periodic call sites (GUI's 4s polls, tray, agent reconcile) found the
+  rest are socket-local or one-shot; the daemon poll was the only steady-
+  state server traffic.
 - **Real-time push** (SSE/WebSocket) to replace polling in the daemon.
 - Migrate the local base index from JSON to **SQLite** for large workspaces.
 - OS-keychain caching of the derived key (avoid re-entering the passphrase);
