@@ -46,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </Link>
           <div className="nav-links">
             <Link href="/docs">Docs</Link>
+            <Link href="/pricing">Pricing</Link>
             <Link href="/blog">Devlog</Link>
             {user ? (
               <>

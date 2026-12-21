@@ -1,6 +1,7 @@
 // Storage-tier plan config. Product IDs come from the Creem dashboard
 // (Products) and are wired in via env vars — see .env.example.
 import { FREE_QUOTA_BYTES } from "./store";
+import { creem } from "./creem";
 
 const GB = 1024 ** 3;
 
@@ -25,4 +26,35 @@ export function planForProductId(productId: string): PlanSlug | null {
     if (PLANS[slug].productId === productId) return slug;
   }
   return null;
+}
+
+export interface PublicPlan {
+  slug: PlanSlug;
+  name: string;
+  quotaBytes: number;
+  /** null when Creem is unreachable (e.g. local dev without keys). */
+  priceCents: number | null;
+}
+
+const PLAN_NAMES: Record<PlanSlug, string> = { free: "Free", plus: "Plus", pro: "Pro" };
+
+// Public pricing for /pricing. Prices come from Creem — the billing source of
+// truth — so the page can't drift from what checkout actually charges. When
+// Creem isn't configured the price is null and the page shows quota-only copy.
+export async function publicPlans(): Promise<PublicPlan[]> {
+  const out: PublicPlan[] = [];
+  for (const slug of ["free", "plus", "pro"] as PlanSlug[]) {
+    const p = PLANS[slug];
+    let priceCents: number | null = null;
+    if (p.productId && process.env.CREEM_API_KEY) {
+      try {
+        const product = await creem.products.get(p.productId);
+        if (typeof product?.price === "number") priceCents = product.price;
+      } catch {
+        // leave null — the page degrades gracefully
+      }
+    }
+    out.push({ slug, name: PLAN_NAMES[slug], quotaBytes: p.quotaBytes, priceCents });
+  }
+  return out;
 }
