@@ -1,6 +1,6 @@
 {
   "name": "smuggle-gui",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Smuggle desktop app: the GUI shell around the smuggle sync daemon",
   "author": "smuggle.dev",
