@@ -124,6 +124,9 @@ release:
   github:
     owner: smuggle-dev
     name: smuggle
+  # Re-tagging a version (e.g. fixing a failed release) must not collide with
+  # the previous run's assets — replace the release instead of appending.
+  mode: replace
 
 scoops:
   - ids: [windows]
