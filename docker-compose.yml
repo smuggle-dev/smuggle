@@ -1,0 +1,15 @@
+# Self-host Smuggle: backend + web dashboard with the filesystem storage
+# adapter — no database required. Data lives in the smuggle-data volume;
+# point clients at http://localhost:8787 (SMUGGLE_REMOTE) or your own
+# hostname. See docs/STORAGE.md for swapping in Neon/R2 later.
+services:
+  smuggle:
+    build: ./apps/web
+    ports:
+      - "8787:8787"
+    volumes:
+      - smuggle-data:/data
+    restart: unless-stopped
+
+volumes:
+  smuggle-data:

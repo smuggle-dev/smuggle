@@ -119,6 +119,22 @@ The project uses a `Makefile` to orchestrate common tasks.
 
 ---
 
+## 🐳 Self-hosting
+
+The backend is one container with the filesystem storage adapter — no
+database required:
+
+```bash
+docker compose up -d        # serves http://localhost:8787
+```
+
+Data lives in the `smuggle-data` volume. Point clients at your instance with
+`SMUGGLE_REMOTE=http://localhost:8787` (or `smuggle ... --remote ...`).
+Swapping in Neon/R2 for the metadata/blob stores later is a env-var change —
+see [docs/STORAGE.md](docs/STORAGE.md).
+
+---
+
 ## 🗺 Roadmap
 
 Currently in **MVP** stage.
