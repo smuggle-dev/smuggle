@@ -2,7 +2,7 @@
   "name": "smuggle-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Zero-knowledge backend for smuggle — stores only encrypted blobs and manifests",
+  "description": "Zero-knowledge backend for smuggle \u2014 stores only encrypted blobs and manifests",
   "scripts": {
     "dev": "next dev -p 8787",
     "build": "next build",
@@ -28,5 +28,8 @@
     "@types/react": "^19.0.0",
     "typescript": "^5.6.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }
