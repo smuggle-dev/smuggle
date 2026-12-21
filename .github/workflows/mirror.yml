@@ -1,0 +1,26 @@
+name: Mirror public repo
+
+# The product's public home is smuggle-dev/smuggle — the site, the Homebrew
+# tap, and every listing point at it, so it must never be a stub. This repo is
+# the private dev home; every push to main and every tag is mirrored so the
+# public repo is always current.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+jobs:
+  mirror:
+    name: Sync main + tags to smuggle-dev/smuggle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push to the public repo
+        env:
+          TOKEN: ${{ secrets.GORELEASER_TOKEN }}
+        run: |
+          git remote add public "https://x-access-token:${TOKEN}@github.com/smuggle-dev/smuggle.git"
+          git push public main --force
+          git push public --tags --force
