@@ -19,6 +19,28 @@ jobs:
         with:
           go-version-file: apps/cli/go.mod
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/gui/package-lock.json
+
+      # The app bundle's extraResources input; also the CLI the cask puts on
+      # PATH. Must exist before both the Electron build and goreleaser.
+      - name: Build CLI
+        run: make build-cli
+
+      # Built before goreleaser so its universal-binary post hook can swap
+      # the Electron Smuggle.app into the macOS tarball (the cask installs
+      # that app). --publish never: the release doesn't exist yet; the
+      # updater artifacts are uploaded after goreleaser creates it.
+      - name: Build the desktop app
+        run: |
+          cd apps/gui
+          npm ci
+          npm run build
+          npx electron-builder --mac --publish never
+
       - uses: goreleaser/goreleaser-action@v6
         with:
           version: latest
@@ -26,3 +48,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GORELEASER_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.GORELEASER_TOKEN }}
+
+      # electron-updater's mac provider needs these on the release; without
+      # them the packaged app can never auto-update.
+      - name: Upload desktop-app update artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GORELEASER_TOKEN }}
+        run: >-
+          gh release upload "${GITHUB_REF_NAME}"
+          apps/gui/dist/*.dmg apps/gui/dist/*.zip
+          apps/gui/dist/latest-mac.yml --clobber

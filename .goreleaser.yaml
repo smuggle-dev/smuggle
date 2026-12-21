@@ -77,6 +77,17 @@ universal_binaries:
     hooks:
       post:
         - cmd: bash scripts/macapp.sh "{{ .Path }}" "{{ .Version }}" "dist/Smuggle.app" "darwin"
+        # The tarball's Smuggle.app must be the shipped Electron product, not
+        # the systray bundle macapp.sh just built (that one is the fallback
+        # for local goreleaser runs without a preceding Electron build).
+        # The Electron app is built in CI *before* this step (release.yml);
+        # locally, skip the swap if it isn't there.
+        - cmd: >-
+            if [ -d apps/gui/dist/mac-arm64/Smuggle.app ]; then
+            rm -rf dist/Smuggle.app && cp -R apps/gui/dist/mac-arm64/Smuggle.app dist/Smuggle.app;
+            elif [ -d apps/gui/dist/mac/Smuggle.app ]; then
+            rm -rf dist/Smuggle.app && cp -R apps/gui/dist/mac/Smuggle.app dist/Smuggle.app;
+            fi
 
 archives:
   # macOS: CLI + tray binary + the universal Smuggle.app (for the cask).

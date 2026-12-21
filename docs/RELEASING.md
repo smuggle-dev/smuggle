@@ -23,7 +23,28 @@ goreleaser release --clean          # needs GITHUB_TOKEN
 ```
 
 This cross-compiles darwin/linux/windows × amd64/arm64, generates
-`checksums.txt`, creates the GitHub Release, and updates the Homebrew cask.
+`checksums.txt`, creates the GitHub Release, updates the Homebrew cask, and
+(attached to the same release) publishes the desktop app: `Smuggle-<v>.dmg`,
+`Smuggle-<v>-mac.zip`, and `latest-mac.yml` — the three things
+`electron-updater` needs to auto-update a packaged install.
+
+## The desktop app
+
+CI builds the Electron app **before** GoReleaser so the universal-binary hook
+can swap it into the macOS tarball — the cask's `app "Smuggle.app"` then
+installs the shipped product, not the systray bundle. The CLI binary the
+cask puts on PATH comes from the same tarball.
+
+Two rules that keep the update story honest:
+
+1. **`apps/gui/package.json`'s version must equal the tag.** electron-builder
+   names its artifacts from it; a mismatch means `latest-mac.yml` points at
+   files that don't exist on the release.
+2. **CI signs with no Developer ID yet** (no cert in secrets), so release
+   builds are unsigned and unnotarized; the cask strips the quarantine xattr
+   as a stopgap. When the cert lands, add `APPLE_ID`,
+   `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID` as repository secrets —
+   electron-builder picks them up and notarizes automatically.
 
 ## Verifying locally (no publish)
 
