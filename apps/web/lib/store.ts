@@ -408,8 +408,17 @@ export class FsStore implements Store {
     await fs.mkdir(this.p("workspaces", id, "manifests"), { recursive: true });
     await fs.mkdir(this.p("workspaces", id, "members"), { recursive: true });
     await this.writeJSON(this.p("workspaces", id, "meta.json"), meta, true);
-    // Index by owner+name slug for fast slug resolution.
-    await this.writeJSON(this.p("slugs", `${b64url(meta.ownerId)}-${b64url(meta.name)}.json`), { id });
+    // Index by owner+name slug for fast slug resolution. Exclusive write:
+    // a duplicate name must fail the way Postgres' unique index fails it
+    // (EEXIST -> 409 in the route), not silently overwrite the index. On a
+    // rejected duplicate, remove the directory we just created so it doesn't
+    // linger as a phantom workspace in listWorkspacesByOwner.
+    try {
+      await this.writeJSON(this.p("slugs", `${b64url(meta.ownerId)}-${b64url(meta.name)}.json`), { id }, true);
+    } catch (e) {
+      await fs.rm(this.p("workspaces", id), { recursive: true, force: true });
+      throw e;
+    }
     return id;
   }
   async deleteWorkspace(id: string): Promise<void> {

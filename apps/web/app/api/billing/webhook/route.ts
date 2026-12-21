@@ -11,6 +11,10 @@ async function grantAccess({ id, product, customer, metadata, status }: GrantAcc
   const productId = typeof product === "string" ? product : product.id;
   const slug = planForProductId(productId);
   if (!slug) return; // not one of our configured plan products
+  // An event can reference a user we don't have (test firings, deleted
+  // accounts): Postgres' 0-row UPDATE makes that a no-op; mirror it here so
+  // both storage adapters answer 200 instead of throwing.
+  if (!(await store().getUserById(userId))) return;
   await store().updateBilling(userId, {
     plan: slug,
     quotaBytes: PLANS[slug].quotaBytes,
@@ -26,6 +30,7 @@ async function grantAccess({ id, product, customer, metadata, status }: GrantAcc
 async function revokeAccess({ customer, metadata }: RevokeAccessContext) {
   const userId = metadata?.referenceId;
   if (typeof userId !== "string") return;
+  if (!(await store().getUserById(userId))) return; // see grantAccess
   await store().updateBilling(userId, {
     plan: "free",
     quotaBytes: FREE_QUOTA_BYTES,
