@@ -56,6 +56,71 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="how">
+        <h2>How it works</h2>
+        <div className="faq-item">
+          <h3>1. Install Smuggle</h3>
+          <p>
+            Download the app (or <code>brew install smuggle-dev/tap/smuggle</code>) and sign in. You&rsquo;ll get a
+            recovery key — save it; it&rsquo;s the master copy of your encryption.
+          </p>
+        </div>
+        <div className="faq-item">
+          <h3>2. Point it at a folder</h3>
+          <p>
+            <code>smuggle init ~/my-project</code> (or “New workspace” in the app). Everything inside — including{" "}
+            <code>.env</code> — starts syncing continuously, encrypted on your device before it leaves.
+          </p>
+        </div>
+        <div className="faq-item">
+          <h3>3. Add your other machines</h3>
+          <p>
+            Sign in on a second machine and unlock once with the recovery key (or link devices without typing it).
+            Both folders stay mirrored from then on.
+          </p>
+        </div>
+      </section>
+
+      <section className="how">
+        <h2>Questions developers actually ask</h2>
+        <div className="faq-item">
+          <h3>What happens to my .env file?</h3>
+          <p>
+            It syncs like any other file, encrypted on your device before upload. A fresh machine pulls it down and
+            is ready to run — no AirDrop, no password-manager paste, no “wait, which branch had the secrets”.
+          </p>
+        </div>
+        <div className="faq-item">
+          <h3>Can your server read my files?</h3>
+          <p>
+            No. All encryption happens on your devices. The server stores only ciphertext blobs and an encrypted
+            manifest — it never sees your file contents, their names, or even their paths.
+          </p>
+        </div>
+        <div className="faq-item">
+          <h3>Do I need git?</h3>
+          <p>
+            No repos, no commits, no branches — a folder just stays mirrored. And the two compose: keep using git
+            inside a synced folder for version history; Smuggle handles the “keep both machines working” half.
+          </p>
+        </div>
+        <div className="faq-item">
+          <h3>What if I edit the same file on two machines?</h3>
+          <p>
+            If both copies changed since the last sync, Smuggle keeps both: the incoming version lands on disk and
+            your local edit is saved alongside as a “conflicted copy”. Nothing is silently overwritten away.
+          </p>
+        </div>
+        <div className="faq-item">
+          <h3>I forgot my password. Lost my files?</h3>
+          <p>
+            No. Your files are encrypted under a recovery key, not your password — so a weak password (or a server
+            breach) can’t expose them, and changing your password never touches your encryption. Recover from any
+            machine with the recovery key.
+          </p>
+        </div>
+      </section>
+
       <InstallTabs />
     </main>
   );
