@@ -22,5 +22,6 @@ jobs:
           TOKEN: ${{ secrets.GORELEASER_TOKEN }}
         run: |
           git remote add public "https://x-access-token:${TOKEN}@github.com/smuggle-dev/smuggle.git"
-          git push public main --force
+          # $GITHUB_SHA, not `main`: tag-triggered runs check out detached.
+          git push public "${GITHUB_SHA}:refs/heads/main" --force
           git push public --tags --force
